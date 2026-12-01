@@ -38,8 +38,10 @@ AirportItlwm 2.4.0（Sequoia 版）取自私人 repo `Jerrytyhuang/hp-x360-830g6
 
 ## 狀態
 - ✅ EFI 建置完成、config 結構檢查通過、安裝檔與 Recovery 已驗證
+- ✅ SMBIOS 已產生（2026-12-02）
+- ✅ 安裝 USB 已製作（Kingston DataTraveler Max 256GB），`tools/verify_usb.py` 全檔 SHA-256 驗證通過
+- ✅ Wi-Fi（AirportItlwm）在 Recovery / 安裝程式中即可使用
 - ⏳ 尚未實機測試：音效（SST 模式）、HDMI connector index、AX201 Wi-Fi、CircleScroll
-- ⏳ 尚未執行 `gen_smbios.ps1`（目前為預設序號）
 
 ## 不支援
 指紋、Thunderbolt 熱插拔、AirDrop／接力／隨航（Intel 網卡）、USB-C 影像輸出（大機率）。

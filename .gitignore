@@ -10,5 +10,6 @@
 
 # generated per machine
 smbios.txt
+make_usb.log
 __pycache__/
 *.pyc

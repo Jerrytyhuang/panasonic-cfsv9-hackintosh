@@ -27,6 +27,7 @@
 3. Recovery 裡開 **磁碟工具程式** → 左上「顯示方式」→「顯示所有裝置」：
    - **雙系統**：選 Crucial 硬碟 → 分割 → 「+」新增分割區，格式 **APFS**，名稱 `Macintosh HD`，用掉剛才空出的空間。**不要動 Windows 和 EFI 分割區。**
    - **整顆清空**：選 Crucial 硬碟（最上層）→ 清除 → 名稱 `Macintosh HD`、格式 APFS、配置 GUID。
+   **Wi-Fi**：Recovery 和安裝程式裡就能用 Wi-Fi（AirportItlwm 是從 OpenCore 注入的，Recovery 15.6.1 和安裝程式都是 Darwin 24，在它可載入的範圍內）。右上角選單列會出現 Wi-Fi 圖示，可以直接連線。安裝本身是離線的，但完成後的「設定助理」要求連網時，就從這裡選 Wi-Fi；也可以選「我的電腦未連接網際網路」略過。
 4. 關掉磁碟工具程式 → 選單列「工具程式 → 終端機」，輸入：
    ```
    sh /Volumes/MACOS15/offline-install.sh
