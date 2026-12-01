@@ -972,7 +972,7 @@
 			<key>AdviseFeatures</key>
 			<false/>
 			<key>MLB</key>
-			<string>M0000000000000001</string>
+			<string>C02140108GUP8PGA8</string>
 			<key>MaxBIOSVersion</key>
 			<false/>
 			<key>ProcessorType</key>
@@ -988,9 +988,9 @@
 			<key>SystemProductName</key>
 			<string>MacBookPro16,2</string>
 			<key>SystemSerialNumber</key>
-			<string>W00000000001</string>
+			<string>C02GHCYKML7H</string>
 			<key>SystemUUID</key>
-			<string>801E232A-5C79-4DC1-A436-56B015F5399F</string>
+			<string>E36BD5C5-E0D7-434A-9FAA-D2ABE093379D</string>
 		</dict>
 		<key>UpdateDataHub</key>
 		<true/>
