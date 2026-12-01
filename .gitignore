@@ -1,0 +1,14 @@
+# large / re-downloadable (see tools/fetch_*.py)
+# anchored to repo root: an unanchored "macos/" also matches every kext's Contents/MacOS (case-insensitive on Windows)
+/macos/
+/downloads/
+/work/
+*.pkg
+*.dmg
+!USB/P2_MACOS15/PostInstall/HeliPort.dmg
+*.chunklist
+
+# generated per machine
+smbios.txt
+__pycache__/
+*.pyc
