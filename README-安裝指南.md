@@ -52,7 +52,7 @@ sudo sh tools/install_internal_efi.sh
 4. 開機選單選 Windows 就會進 Windows（OpenCore 會自動偵測 Windows Boot Manager）。
 
 ### 3-2 Wi-Fi
-- 使用 **AirportItlwm 2.4.0（Sequoia 版）**，來源：<https://github.com/Jerrytyhuang/hp-x360-830g6-hackintosh>（私人 repo，HP x360 830 G6 + AX200 在 15.8.3 實測可用）。
+- 使用 **AirportItlwm 2.4.0（Sequoia 版）**，由 OpenIntelWireless/itlwm（commit `7204c69`）編譯的 Sequoia 版，已內含在 EFI 中；單獨下載見 [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) 的 `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip`（HP x360 830 G6 + AX200 與本機 AX201 在 15.8.3 實測可用）。原始碼：<https://github.com/OpenIntelWireless/itlwm>。
 - 直接用 macOS **原生 Wi-Fi 選單**連線，**不需要 HeliPort**，SIP 不用關，也不需要 OCLP root patch。
 - 設定和該 repo 一致：`SecureBootModel = Disabled`、AirportItlwm 限定 Darwin 24（MinKernel 24.0.0 / MaxKernel 24.99.99），boot-args 加 `-btlfxallowanyaddr`（藍牙）。
 - 這台 AX201 的韌體 `iwlwifi-QuZ-a0-hr-b0-68` 和 PCI ID `8086:02F0` 都在這個 kext 裡，安裝階段就能用 Wi-Fi。

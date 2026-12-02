@@ -1,10 +1,10 @@
 # Panasonic Let's note CF-SV9 — macOS 15 Sequoia OpenCore（離線安裝 USB）
 
-用 Windows 製作的 OpenCore 1.0.8 離線安裝 USB，macOS 15.8.3。**本 repo 含本機有線網卡 MAC（PlatformInfo ROM），跑過 `gen_smbios.ps1` 後也會含 SMBIOS 序號，請保持 Private。**
+用 Windows 製作的 OpenCore 1.0.8 離線安裝 USB，macOS 15.8.3。**本 repo 為公開版：`config.plist` 的序號、MLB、UUID、ROM 都是空的。使用前請執行 `gen_smbios.ps1`（Windows，會順便填入 I219-V 的 MAC 當 ROM）或用 GenSMBIOS 產生 `MacBookPro16,2` 的序號；產生後的 config.plist 不要再提交到公開 repo。**
 
 完整安裝步驟：[README-安裝指南.md](README-安裝指南.md)　｜　日本語：[README.ja.md](README.ja.md)、[README-インストールガイド.md](README-インストールガイド.md)
 
-**下載**：[Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) 有 CircleScroll 安裝包（.pkg）和 EFI 壓縮檔（已移除序號與 MAC，需自行產生 SMBIOS）。
+**下載**：[Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) 有 CircleScroll 安裝包（.pkg）、EFI 壓縮檔（已移除序號與 MAC，需自行產生 SMBIOS）和 Wi-Fi 驅動（AirportItlwm）。
 
 ## 硬體
 | 項目 | 規格 |
@@ -37,7 +37,7 @@ python -I tools\fetch_recovery.py work\recovery Mac-937A206F2EE63C01 latest   # 
 python -I tools\build_efi.py                 # 組 EFI + config.plist + USBMap
 python -I tools\check_config.py              # 對照 OpenCore Sample.plist 檢查結構
 ```
-AirportItlwm 2.4.0（Sequoia 版）取自私人 repo `Jerrytyhuang/hp-x360-830g6-hackintosh`，需放到 `work\AirportItlwm-2.4.0-x360\`。
+AirportItlwm 2.4.0（Sequoia 版，OpenIntelWireless/itlwm commit `7204c69`）可從 [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) 下載 `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip`，重建時解壓到 `work\AirportItlwm-2.4.0-x360\`。
 
 ## 狀態
 - ✅ EFI 建置完成、config 結構檢查通過、安裝檔與 Recovery 已驗證

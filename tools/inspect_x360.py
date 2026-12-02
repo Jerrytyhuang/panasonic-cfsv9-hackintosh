@@ -1,5 +1,6 @@
 import plistlib, os
-o = r"<repo>\work\x360repo"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root
+o = os.path.join(REPO, r"work\x360repo")
 for k in ("AirportItlwm", "itlwm"):
     p = plistlib.load(open(os.path.join(o, "EFI", "OC", "Kexts", k + ".kext", "Contents", "Info.plist"), "rb"))
     print("==", k, {x: p.get(x) for x in ("CFBundleShortVersionString", "CFBundleVersion", "CFBundleExecutable",

@@ -1,7 +1,8 @@
 """Read-only scan of dumped ACPI tables for device names relevant to Hackintosh SSDTs."""
 import glob, os, re, sys
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root
 
-ACPI = r"<repo>\work\acpi"
+ACPI = os.path.join(REPO, r"work\acpi")
 tables = {os.path.basename(p): open(p, "rb").read() for p in sorted(glob.glob(os.path.join(ACPI, "*.aml")))}
 dsdt = next(v for k, v in tables.items() if k.startswith("DSDT"))
 

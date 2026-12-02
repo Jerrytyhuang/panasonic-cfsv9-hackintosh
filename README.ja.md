@@ -1,10 +1,10 @@
 # Panasonic Let's note CF-SV9 — macOS 15 Sequoia OpenCore（オフラインインストール USB）
 
-Windows で作成する OpenCore 1.0.8 のオフラインインストール USB です。対象は macOS 15.8.3。**このリポジトリには本機の有線 LAN の MAC アドレス（PlatformInfo ROM）が含まれ、`gen_smbios.ps1` を実行すると SMBIOS のシリアル番号も含まれます。Private のままにしてください。**
+Windows で作成する OpenCore 1.0.8 のオフラインインストール USB です。対象は macOS 15.8.3。**このリポジトリは公開版です。`config.plist` のシリアル番号・MLB・UUID・ROM は空になっています。使う前に `gen_smbios.ps1`（Windows。I219-V の MAC を ROM として入力）か GenSMBIOS で `MacBookPro16,2` のシリアルを生成してください。生成後の config.plist は公開リポジトリにコミットしないでください。**
 
 インストール手順：[README-インストールガイド.md](README-インストールガイド.md)　｜　中文：[README.md](README.md)、[README-安裝指南.md](README-安裝指南.md)
 
-**ダウンロード**：[Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) に CircleScroll のインストーラ（.pkg）と EFI の zip があります。EFI からはシリアル番号と MAC アドレスを削除済みなので、SMBIOS は各自で生成してください。
+**ダウンロード**：[Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) に CircleScroll のインストーラ（.pkg）、EFI の zip、Wi-Fi ドライバ（AirportItlwm）があります。EFI からはシリアル番号と MAC アドレスを削除済みなので、SMBIOS は各自で生成してください。
 
 ## ハードウェア
 | 項目 | 仕様 |

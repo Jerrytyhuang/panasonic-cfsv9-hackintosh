@@ -1,6 +1,6 @@
 # Create the offline macOS 15 OpenCore installer USB (Panasonic CF-SV9).
 # Run in an *Administrator* PowerShell:
-#     powershell -ExecutionPolicy Bypass -File <repo>\make_usb.ps1
+#     powershell -ExecutionPolicy Bypass -File .\make_usb.ps1
 #
 # Layout (GPT):
 #   Partition 1  FAT32  2 GB   "OPENCORE"  -> EFI\ (OpenCore) + com.apple.recovery.boot\ (macOS 15 Recovery)
@@ -13,7 +13,7 @@
 param([int]$DiskNumber = -1, [string]$ExpectSerial = '', [switch]$Yes, [string]$Log = '')
 $ErrorActionPreference = 'Stop'
 if ($Log) { Start-Transcript -Path $Log -Force | Out-Null }
-$H = '<repo>'
+$H = $PSScriptRoot   # repo root (this script's folder)
 $P1 = Join-Path $H 'USB\P1_OPENCORE'
 $P2 = Join-Path $H 'USB\P2_MACOS15'
 $Recovery = Join-Path $H 'work\recovery'

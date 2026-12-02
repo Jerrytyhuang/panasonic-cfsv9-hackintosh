@@ -1,8 +1,9 @@
 """Verify the installer USB against the local build: every file hashed (SHA-256), plus key checks.
 usage: python verify_usb.py <OPENCORE drive> <MACOS15 drive>   e.g. D: F:"""
 import hashlib, os, plistlib, sys
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root
 
-H = r"<repo>"
+H = REPO
 d1, d2 = sys.argv[1].rstrip("\\") + "\\", sys.argv[2].rstrip("\\") + "\\"
 bad = []
 

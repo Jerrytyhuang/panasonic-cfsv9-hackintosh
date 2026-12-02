@@ -1,8 +1,10 @@
 """Structural check of config.plist against OpenCore's Sample.plist (key names + value types)."""
 import plistlib, sys
+import os
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root
 
-sample = plistlib.load(open(r"<repo>\work\OpenCore-1.0.8-RELEASE\Docs\Sample.plist", "rb"))
-cfg = plistlib.load(open(r"<repo>\USB\P1_OPENCORE\EFI\OC\config.plist", "rb"))
+sample = plistlib.load(open(os.path.join(REPO, r"work\OpenCore-1.0.8-RELEASE\Docs\Sample.plist"), "rb"))
+cfg = plistlib.load(open(os.path.join(REPO, r"USB\P1_OPENCORE\EFI\OC\config.plist"), "rb"))
 FREEFORM = ("DeviceProperties.Add", "DeviceProperties.Delete", "NVRAM.Add", "NVRAM.Delete", "NVRAM.LegacySchema")
 issues = []
 

@@ -6,6 +6,9 @@
 # - finds the EFI partition on the same physical disk as the running system (never touches USB)
 # - backs up the whole existing EFI partition to ~/EFI-backup-<timestamp>/ first
 # - copies EFI/OC; copies EFI/BOOT only when there is no Windows (EFI/Microsoft) on the disk
+# - keeps this machine's SMBIOS identity: the public repo ships config.plist with empty
+#   SystemSerialNumber / MLB / SystemUUID / ROM, so those four are carried over from the internal
+#   config.plist that is being replaced (when the repo copy has them empty)
 # - sets Misc -> Boot -> LauncherOption = Full on the INTERNAL copy (OpenCore registers itself in the
 #   firmware boot menu, so the disk keeps booting after the USB is removed)
 set -e
@@ -54,6 +57,20 @@ cp -R "$MP"/. "$BK"/ 2>/dev/null || true
 echo "原 EFI 分割區內容已備份到 $BK"
 ls -la "$BK" "$BK/EFI" 2>/dev/null || true
 
+# --- keep this machine's identity (SMBIOS serial / MLB / UUID / ROM) from the current internal EFI
+OLDCFG="$MP/EFI/OC/config.plist"
+get() { plutil -extract "PlatformInfo.Generic.$1" raw -o - "$2" 2>/dev/null || true; }
+KEEP=0
+if [ -z "$(get SystemSerialNumber "$SRC/OC/config.plist")" ] && [ -f "$OLDCFG" ] && [ -n "$(get SystemSerialNumber "$OLDCFG")" ]; then
+    KEEP=1
+    K_SERIAL="$(get SystemSerialNumber "$OLDCFG")"; K_MLB="$(get MLB "$OLDCFG")"
+    K_UUID="$(get SystemUUID "$OLDCFG")"; K_ROM="$(get ROM "$OLDCFG")"
+    echo "沿用內建 EFI 原有的序號（$K_SERIAL）、MLB、UUID、ROM"
+elif [ -z "$(get SystemSerialNumber "$SRC/OC/config.plist")" ]; then
+    echo "警告：repo 的 config.plist 沒有序號，內建 EFI 也沒有可沿用的序號。"
+    echo "      請先產生 SMBIOS（GenSMBIOS / macserial，MacBookPro16,2）填入 PlatformInfo → Generic。"
+fi
+
 # --- install
 mkdir -p "$MP/EFI"
 rm -rf "$MP/EFI/OC"
@@ -67,6 +84,13 @@ fi
 
 # internal-disk adjustments (USB copy stays untouched)
 /usr/libexec/PlistBuddy -c "Set :Misc:Boot:LauncherOption Full" "$MP/EFI/OC/config.plist"
+if [ "$KEEP" = 1 ]; then
+    NEWCFG="$MP/EFI/OC/config.plist"
+    plutil -replace PlatformInfo.Generic.SystemSerialNumber -string "$K_SERIAL" "$NEWCFG"
+    plutil -replace PlatformInfo.Generic.MLB -string "$K_MLB" "$NEWCFG"
+    plutil -replace PlatformInfo.Generic.SystemUUID -string "$K_UUID" "$NEWCFG"
+    [ -n "$K_ROM" ] && plutil -replace PlatformInfo.Generic.ROM -data "$K_ROM" "$NEWCFG"
+fi
 plutil -lint "$MP/EFI/OC/config.plist"
 
 # --- verify

@@ -4,15 +4,16 @@ Output: <repo>\\USB\\P1_OPENCORE  (copy to FAT32 partition)
         <repo>\\USB\\P2_MACOS15    (copy to exFAT partition)
 """
 import os, plistlib, shutil, uuid, glob
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root
 
-H = r"<repo>"
+H = REPO
 W = os.path.join(H, "work")
 OC = os.path.join(W, "OpenCore-1.0.8-RELEASE")
 OUT1 = os.path.join(H, "USB", "P1_OPENCORE")
 EFI = os.path.join(OUT1, "EFI")
 OCD = os.path.join(EFI, "OC")
 
-ROM_MAC = "000000000000"  # I219-V MAC, used as PlatformInfo ROM
+ROM_MAC = os.environ.get("CFSV9_ROM", "000000000000")  # PlatformInfo ROM = your I219-V MAC (gen_smbios.ps1 fills it in)
 SMBIOS = "MacBookPro16,2"
 
 # ---------------------------------------------------------------- layout
@@ -73,7 +74,7 @@ COPY = [
     kdir("ECEnabler-1.0.6-RELEASE", "ECEnabler.kext"),
     kdir("NVMeFix-1.1.3-RELEASE", "NVMeFix.kext"),
     kdir("IntelMausi-1.0.8-RELEASE", "IntelMausi.kext"),
-    # Wi-Fi: AirportItlwm 2.4.0 built for macOS 15 (from Jerrytyhuang/hp-x360-830g6-hackintosh, private,
+    # Wi-Fi: AirportItlwm 2.4.0 built for macOS 15 (OpenIntelWireless/itlwm commit 7204c69; download from this repo's Releases,
     # verified working on 15.8.3 with Intel AX200; binary contains AX201 QuZ firmware + PCI 8086:02F0)
     kdir("AirportItlwm-2.4.0-x360", "AirportItlwm.kext"),
     kdir("itlwm_v2.3.0_stable.kext", "itlwm.kext"),  # fallback, disabled (use with HeliPort)
