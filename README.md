@@ -2,7 +2,9 @@
 
 用 Windows 製作的 OpenCore 1.0.8 離線安裝 USB，macOS 15.8.3。**本 repo 含本機有線網卡 MAC（PlatformInfo ROM），跑過 `gen_smbios.ps1` 後也會含 SMBIOS 序號，請保持 Private。**
 
-完整安裝步驟：[README-安裝指南.md](README-安裝指南.md)
+完整安裝步驟：[README-安裝指南.md](README-安裝指南.md)　｜　日本語：[README.ja.md](README.ja.md)、[README-インストールガイド.md](README-インストールガイド.md)
+
+**下載**：[Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) 有 CircleScroll 安裝包（.pkg）和 EFI 壓縮檔（已移除序號與 MAC，需自行產生 SMBIOS）。
 
 ## 硬體
 | 項目 | 規格 |
@@ -22,7 +24,8 @@
 |---|---|
 | `USB/P1_OPENCORE/EFI` | OpenCore EFI（複製到 USB FAT32 分割區） |
 | `USB/P2_MACOS15` | 離線安裝腳本 `offline-install.sh`、CircleScroll（轉圈捲動）、HeliPort、指南 |
-| `tools/` | 建置與下載腳本（見下） |
+| `tools/` | 建置與下載腳本（見下）、`package_efi.py`（Release 用 EFI 壓縮檔） |
+| `USB/P2_MACOS15/PostInstall/CircleScroll/package.sh` | 產生 CircleScroll 安裝包 `dist/CircleScroll-<版本>.pkg` |
 | `gen_smbios.ps1` | 用 macserial 產生序號寫入 config.plist |
 | `make_usb.ps1` | 分割並寫入 USB（系統管理員） |
 
@@ -42,10 +45,12 @@ AirportItlwm 2.4.0（Sequoia 版）取自私人 repo `Jerrytyhuang/hp-x360-830g6
 - ✅ 安裝 USB 已製作（Kingston DataTraveler Max 256GB），`tools/verify_usb.py` 全檔 SHA-256 驗證通過
 - ✅ Wi-Fi（AirportItlwm）在 Recovery / 安裝程式中即可使用
 - ✅ 實機（15.8.3，2026-12-02）確認：內顯 Metal 3 加速、HDA 控制器與 ALC295 codec（10EC:0295，子系統 10F7:8369）可被 AppleHDA 驅動（非 SST 問題）、AX201 Wi-Fi、藍牙、I219-V、電池、背光、CPU 電源管理（X86PlatformPlugin）、USBMap 9 port、觸控板 GPIO 中斷
-- 🔧 觸控板：SYNA0102（06CB:CDEA）的 HID 描述元沒有 Precision Touchpad 介面，只有滑鼠報告 + Synaptics RMI4 廠商報告，VoodooI2CHID 只能當單點滑鼠。已加入 **VoodooRMI 1.4.3（RMII2C）** 取得多點觸控／手勢，VoodooI2CHID 保留為備援 —— 待重開機驗證
-- 🔧 音效：layout-id 3 時裝置出現但**沒聲音** —— layout 3 把喇叭設在 node 0x17，ALC295 筆電多半接在 0x14。已改為 **layout-id 13**（喇叭 0x14 / 耳機 0x21 / 數位麥克風 0x12）—— 待重開機驗證
-- 🔧 CircleScroll：原本 repo 中 `CircleScroll.m` / `build.sh` 是 0 bytes 空檔，已重寫（MultitouchSupport 讀外圈角度 → 捲動事件，捲動中凍結游標）—— 需 VoodooRMI 生效後驗證
-- 🔧 HiDPI：新增 `PostInstall/hidpi.sh`（面板 AUO 06AF:1068），OpenCore `UIScale = 2`
+- ✅ 音效：AppleALC `layout-id = 13`（ALC295 喇叭在 node 0x14；layout 3 沒聲音）
+- ✅ 觸控板：VoodooRMI 1.4.3（RMII2C）取得多點觸控，輕點、雙指捲動、手勢可用（SYNA0102 沒有 Precision Touchpad 介面，VoodooI2CHID 只保留作備援）
+- ✅ 轉圈捲動：CircleScroll（選單列 `◎`），從外圈畫圈捲動、捲動時游標不動；選單有繁中／日文／英文
+- ✅ 睡眠：合蓋、撥電源開關都會睡，可正常喚醒（SSDT-S3、SSDT-GPRW）；Panasonic 入睡／喚醒提示音由 SSDT-ECSLEEP 處理，尚待確認
+- ✅ 內建硬碟開機：`tools/install_internal_efi.sh`
+- ⚠️ HiDPI：macOS 15 的 WindowServer 拒絕這片面板所有 HiDPI 模式，改用 1x 縮放 1440×900（`tools/cgsmodes.m`）
 - ⏳ 尚未實機測試：HDMI connector index
 
 ## 不支援

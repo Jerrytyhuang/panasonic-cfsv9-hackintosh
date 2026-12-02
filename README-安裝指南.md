@@ -77,6 +77,9 @@ config 已把外接 connector 1 和 2 都設成 HDMI。若插 HDMI 沒畫面：
 - 判斷方式：插耳機若有聲音、喇叭沒有 → 喇叭 node 不對，換 layout；耳機也沒聲音 → 檢查「系統設定 → 聲音 → 輸出」是否選到內建喇叭。
 
 ### 3-5 轉圈捲動（CircleScroll）
+**最簡單：用安裝包。** 從 [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) 下載 `CircleScroll-1.1.pkg`，在檔案上按右鍵 →「打開」（安裝包沒有 Apple 開發者簽章，直接點兩下會被擋；或到「系統設定 → 隱私權與安全性」按「強制打開」）。會安裝到 `/Applications/CircleScroll.app`、設定登入時啟動並直接執行，接著做下面第 3 步。安裝包可用 `sh PostInstall/CircleScroll/package.sh` 自己產生。
+
+**自己編譯：**
 1. 安裝編譯工具：終端機 `xcode-select --install`（需網路，約 1 GB）。
 2. ```
    cd /Volumes/MACOS15/PostInstall/CircleScroll
@@ -85,7 +88,7 @@ config 已把外接 connector 1 和 2 都設成 HDMI。若插 HDMI 沒畫面：
    會安裝到 `~/Applications/CircleScroll.app`，並設定登入時自動啟動。
 3. 到「系統設定 → 隱私權與安全性 → 輔助使用」打開 **CircleScroll**（每次重新編譯後要移除舊項目再加一次）。
 4. 選單列出現 `◎`。一根手指從**觸控板外圈**開始沿著圓轉：順時針往下捲、逆時針往上捲（可在選單「反向」）。轉超過約 10° 才會進入捲動，捲動時游標會固定不動；中間區域照常移動游標，雙指捲動也照常可用。
-5. 選單可調靈敏度（低/中/高/極高）、外圈寬度（窄/中/寬）、登入時自動啟動。
+5. 選單可調靈敏度（低/中/高/極高）、外圈寬度（窄/中/寬）、登入時自動啟動。選單語言跟隨系統語言（繁中／日文／英文）。
 6. 若圖示顯示 `◎?`，代表沒有抓到多點觸控裝置：觸控板必須由 **VoodooRMI（RMII2C）** 驅動。用 `ioreg -rc VoodooI2CDeviceNub` 檢查 TPD0 底下是不是 `RMII2C`；若是 `VoodooI2CHIDDevice`，觸控板只是滑鼠模式，無法轉圈捲動。`◎!` 代表還沒給「輔助使用」權限。
 
 ### 3-5b HiDPI（文字太小）
@@ -137,7 +140,7 @@ config 已把外接 connector 1 和 2 都設成 HDMI。若插 HDMI 沒畫面：
 | 想回到乾淨狀態 | OpenCore 選單按空白鍵 → Reset NVRAM |
 
 ## EFI 內容摘要
-- **ACPI**：SSDT-PLUG、SSDT-EC-USBX-LAPTOP（保留真 EC0）、SSDT-AWAC-DISABLE、SSDT-PMC、SSDT-PNLF、SSDT-SBUS-MCHC、SSDT-XOSI ＋ `_OSI→XOSI` 補丁
+- **ACPI**：SSDT-PLUG、SSDT-EC-USBX-LAPTOP（保留真 EC0）、SSDT-AWAC-DISABLE、SSDT-PMC、SSDT-PNLF、SSDT-SBUS-MCHC、SSDT-XOSI ＋ `_OSI→XOSI` 補丁、SSDT-S3、SSDT-GPRW ＋ `GPRW→XPRW`、SSDT-ECSLEEP ＋ `_PTS→ZPTS`／`_WAK→ZWAK`
 - **Kexts**：Lilu、VirtualSMC(+Processor/Battery)、WhateverGreen、AppleALC、ECEnabler、NVMeFix、IntelMausi、AirportItlwm 2.4.0（itlwm 停用作為備援）、BlueToolFixup、IntelBTPatcher、IntelBluetoothFirmware、VoodooPS2(僅鍵盤)、VoodooI2C(+GPIO/Services)、VoodooRMI 1.4.3(+VoodooInput/RMII2C，觸控板多點觸控)、VoodooI2CHID（備援，滑鼠模式）、BrightnessKeys、USBMap
 - **USBMap**（依 Panasonic ACPI `_UPC` 與實機裝置位置產生，共 9 port）：HS01/SS01、HS03/SS03、HS04/SS04（三個 USB-A）、HS02（USB-C 的 USB2）、HS06（鏡頭）、HS10（藍牙）
 - **iGPU**：platform-id `0900A53E`、device-id `9B3E0000`、stolenmem 19MB、con1/con2 = HDMI、背光暫存器修正

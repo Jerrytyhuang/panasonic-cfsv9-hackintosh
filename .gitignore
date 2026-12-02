@@ -13,3 +13,6 @@ smbios.txt
 make_usb.log
 __pycache__/
 *.pyc
+
+# release build output
+/dist/

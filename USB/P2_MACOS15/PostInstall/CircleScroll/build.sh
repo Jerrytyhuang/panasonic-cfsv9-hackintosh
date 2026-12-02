@@ -1,6 +1,9 @@
 #!/bin/sh
 # Build CircleScroll.app, install to ~/Applications, enable launch at login, and start it.
+#   sh build.sh                    build + install for this user
+#   sh build.sh --app-only <dir>   build + sign only, copy CircleScroll.app into <dir> (used by package.sh)
 set -e
+VERSION=1.1
 SRC="$(cd "$(dirname "$0")" && pwd)/CircleScroll.m"
 
 if ! xcode-select -p >/dev/null 2>&1; then
@@ -16,7 +19,7 @@ clang -fobjc-arc -O2 -Wall -mmacosx-version-min=12.0 \
     -framework Cocoa -framework ApplicationServices -framework IOKit \
     -o "$APP/Contents/MacOS/CircleScroll" "$SRC"
 
-cat > "$APP/Contents/Info.plist" <<'EOF'
+cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -25,8 +28,11 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 	<key>CFBundleIdentifier</key><string>local.circlescroll</string>
 	<key>CFBundleName</key><string>CircleScroll</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>1.0</string>
-	<key>CFBundleVersion</key><string>1</string>
+	<key>CFBundleShortVersionString</key><string>$VERSION</string>
+	<key>CFBundleVersion</key><string>$VERSION</string>
+	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>CFBundleLocalizations</key><array><string>en</string><string>ja</string><string>zh-Hant</string></array>
+	<key>NSHumanReadableCopyright</key><string>Panasonic CF-SV9 hackintosh project</string>
 	<key>LSMinimumSystemVersion</key><string>12.0</string>
 	<key>LSUIElement</key><true/>
 </dict>
@@ -77,6 +83,15 @@ fi
 ID_HASH="$(security find-identity "$KC" | awk -v n="\"$ID_NAME\"" 'index($0, n) {print $2; exit}')"
 [ -n "$ID_HASH" ] || { echo "找不到簽署憑證，刪除 $KC 後重跑"; exit 1; }
 codesign --force --sign "$ID_HASH" "$APP"
+
+if [ "$1" = "--app-only" ]; then
+    mkdir -p "$2"
+    rm -rf "$2/CircleScroll.app"
+    cp -R "$APP" "$2/"
+    rm -rf "$TMP"
+    echo "$2/CircleScroll.app"
+    exit 0
+fi
 
 pkill -x CircleScroll 2>/dev/null || true
 mkdir -p "$HOME/Applications"

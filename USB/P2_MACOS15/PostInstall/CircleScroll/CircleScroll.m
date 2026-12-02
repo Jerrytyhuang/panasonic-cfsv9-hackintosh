@@ -499,6 +499,16 @@ static NSString *const kAgentLabel = @"local.circlescroll";
     self.item.button.appearsDisabled = !atomic_load(&gEnabled);
 }
 
+// ---- UI language: Traditional Chinese, Japanese, otherwise English (follows System Settings > Language)
+static NSString *L(NSString *zh, NSString *ja, NSString *en) {
+    static int lang = -1;
+    if (lang < 0) {
+        NSString *pref = NSLocale.preferredLanguages.firstObject ?: @"en";
+        lang = [pref hasPrefix:@"zh"] ? 0 : [pref hasPrefix:@"ja"] ? 1 : 2;
+    }
+    return lang == 0 ? zh : lang == 1 ? ja : en;
+}
+
 // ---- menu
 - (NSMenuItem *)add:(NSMenu *)m title:(NSString *)title action:(SEL)a tag:(NSInteger)tag on:(BOOL)on {
     NSMenuItem *it = [m addItemWithTitle:title action:a keyEquivalent:@""];
@@ -508,34 +518,34 @@ static NSString *const kAgentLabel = @"local.circlescroll";
 
 - (void)rebuildMenu {
     NSMenu *m = [NSMenu new];
-    NSString *status = self.devices.count == 0 ? @"找不到多點觸控裝置（VoodooRMI 未載入？）"
-                     : (!self.trusted ? @"需要「輔助使用」權限" : [NSString stringWithFormat:@"多點觸控裝置：%lu", (unsigned long)self.devices.count]);
+    NSString *status = self.devices.count == 0 ? L(@"找不到多點觸控裝置（VoodooRMI 未載入？）", @"マルチタッチデバイスが見つかりません（VoodooRMI 未ロード？）", @"No multitouch device found (VoodooRMI not loaded?)")
+                     : (!self.trusted ? L(@"需要「輔助使用」權限", @"「アクセシビリティ」の許可が必要です", @"Accessibility permission required") : [NSString stringWithFormat:L(@"多點觸控裝置：%lu", @"マルチタッチデバイス：%lu", @"Multitouch devices: %lu"), (unsigned long)self.devices.count]);
     [m addItemWithTitle:status action:nil keyEquivalent:@""].enabled = NO;
     [m addItem:NSMenuItem.separatorItem];
-    [self add:m title:@"啟用轉圈捲動" action:@selector(toggleEnabled:) tag:0 on:atomic_load(&gEnabled)];
-    [self add:m title:@"反向（順時針往上）" action:@selector(toggleReverse:) tag:0 on:atomic_load(&gReverse)];
+    [self add:m title:L(@"啟用轉圈捲動", @"サークルスクロールを有効にする", @"Enable circle scrolling") action:@selector(toggleEnabled:) tag:0 on:atomic_load(&gEnabled)];
+    [self add:m title:L(@"反向（順時針往上）", @"逆方向（時計回りで上へ）", @"Reverse (clockwise scrolls up)") action:@selector(toggleReverse:) tag:0 on:atomic_load(&gReverse)];
 
     NSMenu *sens = [NSMenu new];
     double ppd = atomic_load(&gPixelsPerDegree);
-    NSArray *sv = @[@1.5, @3.0, @5.0, @8.0], *sn = @[@"低", @"中", @"高", @"極高"];
+    NSArray *sv = @[@1.5, @3.0, @5.0, @8.0], *sn = @[L(@"低", @"低", @"Low"), L(@"中", @"中", @"Medium"), L(@"高", @"高", @"High"), L(@"極高", @"最高", @"Very high")];
     for (NSUInteger i = 0; i < sv.count; i++)
         [self add:sens title:sn[i] action:@selector(setSensitivity:) tag:i on:fabs(ppd - [sv[i] doubleValue]) < 0.01];
-    [m addItemWithTitle:@"靈敏度" action:nil keyEquivalent:@""].submenu = sens;
+    [m addItemWithTitle:L(@"靈敏度", @"感度", @"Sensitivity") action:nil keyEquivalent:@""].submenu = sens;
 
     NSMenu *ring = [NSMenu new];
     double rw = atomic_load(&gRingWidth);
-    NSArray *rv = @[@0.18, @0.28, @0.38], *rn = @[@"窄", @"中", @"寬"];
+    NSArray *rv = @[@0.18, @0.28, @0.38], *rn = @[L(@"窄", @"狭い", @"Narrow"), L(@"中", @"標準", @"Medium"), L(@"寬", @"広い", @"Wide")];
     for (NSUInteger i = 0; i < rv.count; i++)
         [self add:ring title:rn[i] action:@selector(setRing:) tag:i on:fabs(rw - [rv[i] doubleValue]) < 0.01];
-    [m addItemWithTitle:@"外圈寬度" action:nil keyEquivalent:@""].submenu = ring;
+    [m addItemWithTitle:L(@"外圈寬度", @"外周リングの幅", @"Ring width") action:nil keyEquivalent:@""].submenu = ring;
 
     [m addItem:NSMenuItem.separatorItem];
-    [self add:m title:@"撥電源開關進入睡眠" action:@selector(togglePowerSleep:) tag:0 on:atomic_load(&gPowerSleep)];
-    [self add:m title:@"登入時自動啟動" action:@selector(toggleLogin:) tag:0 on:[self agentInstalled]];
-    if (!self.trusted) [self add:m title:@"打開「輔助使用」設定…" action:@selector(openAX:) tag:0 on:NO];
-    [self add:m title:@"重新偵測觸控板" action:@selector(rescan:) tag:0 on:NO];
+    [self add:m title:L(@"撥電源開關進入睡眠", @"電源スライドスイッチでスリープ", @"Power slide switch puts Mac to sleep") action:@selector(togglePowerSleep:) tag:0 on:atomic_load(&gPowerSleep)];
+    [self add:m title:L(@"登入時自動啟動", @"ログイン時に起動", @"Launch at login") action:@selector(toggleLogin:) tag:0 on:[self agentInstalled]];
+    if (!self.trusted) [self add:m title:L(@"打開「輔助使用」設定…", @"「アクセシビリティ」設定を開く…", @"Open Accessibility settings…") action:@selector(openAX:) tag:0 on:NO];
+    [self add:m title:L(@"重新偵測觸控板", @"タッチパッドを再検出", @"Rescan touchpad") action:@selector(rescan:) tag:0 on:NO];
     [m addItem:NSMenuItem.separatorItem];
-    [m addItemWithTitle:@"結束 CircleScroll" action:@selector(terminate:) keyEquivalent:@"q"];
+    [m addItemWithTitle:L(@"結束 CircleScroll", @"CircleScroll を終了", @"Quit CircleScroll") action:@selector(terminate:) keyEquivalent:@"q"];
     self.item.menu = m;
     [self updateTitle];
 }
