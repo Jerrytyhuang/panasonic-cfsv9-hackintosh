@@ -41,7 +41,12 @@ AirportItlwm 2.4.0（Sequoia 版）取自私人 repo `Jerrytyhuang/hp-x360-830g6
 - ✅ SMBIOS 已產生（2026-12-02）
 - ✅ 安裝 USB 已製作（Kingston DataTraveler Max 256GB），`tools/verify_usb.py` 全檔 SHA-256 驗證通過
 - ✅ Wi-Fi（AirportItlwm）在 Recovery / 安裝程式中即可使用
-- ⏳ 尚未實機測試：音效（SST 模式）、HDMI connector index、AX201 Wi-Fi、CircleScroll
+- ✅ 實機（15.8.3，2026-12-02）確認：內顯 Metal 3 加速、HDA 控制器與 ALC295 codec（10EC:0295，子系統 10F7:8369）可被 AppleHDA 驅動（非 SST 問題）、AX201 Wi-Fi、藍牙、I219-V、電池、背光、CPU 電源管理（X86PlatformPlugin）、USBMap 9 port、觸控板 GPIO 中斷
+- 🔧 觸控板：SYNA0102（06CB:CDEA）的 HID 描述元沒有 Precision Touchpad 介面，只有滑鼠報告 + Synaptics RMI4 廠商報告，VoodooI2CHID 只能當單點滑鼠。已加入 **VoodooRMI 1.4.3（RMII2C）** 取得多點觸控／手勢，VoodooI2CHID 保留為備援 —— 待重開機驗證
+- 🔧 音效：layout-id 3 時裝置出現但**沒聲音** —— layout 3 把喇叭設在 node 0x17，ALC295 筆電多半接在 0x14。已改為 **layout-id 13**（喇叭 0x14 / 耳機 0x21 / 數位麥克風 0x12）—— 待重開機驗證
+- 🔧 CircleScroll：原本 repo 中 `CircleScroll.m` / `build.sh` 是 0 bytes 空檔，已重寫（MultitouchSupport 讀外圈角度 → 捲動事件，捲動中凍結游標）—— 需 VoodooRMI 生效後驗證
+- 🔧 HiDPI：新增 `PostInstall/hidpi.sh`（面板 AUO 06AF:1068），OpenCore `UIScale = 2`
+- ⏳ 尚未實機測試：HDMI connector index
 
 ## 不支援
 指紋、Thunderbolt 熱插拔、AirDrop／接力／隨航（Intel 網卡）、USB-C 影像輸出（大機率）。

@@ -21,6 +21,7 @@ REPOS = [
     ("acidanthera/CryptexFixup", r"CryptexFixup-.*-RELEASE\.zip$"),
     ("1Revenger1/ECEnabler", r"ECEnabler-.*-RELEASE\.zip$"),
     ("VoodooI2C/VoodooI2C", r"VoodooI2C-.*\.zip$"),
+    ("VoodooSMBus/VoodooRMI", r"VoodooRMI-.*-RELEASE\.zip$"),
     ("OpenIntelWireless/itlwm", r"AirportItlwm.*Sequoia.*\.zip$"),
     ("OpenIntelWireless/IntelBluetoothFirmware", r"IntelBluetoothFirmware-.*\.zip$"),
     ("USBToolBox/kext", r"USBToolBox-.*-RELEASE\.zip$"),
