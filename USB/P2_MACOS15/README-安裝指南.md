@@ -19,7 +19,7 @@
 - **Secure Boot：Disabled**（必要）
 - 開機模式：UEFI
 - 若有以下選項：**Fast Boot 關閉**、**Thunderbolt Security Level → No Security / User Authorization**、**VT-d 可開可關**（config 已設 DisableIoMapper）
-- Panasonic BIOS 不能關 CFG Lock / 調 DVMT，config 已用 `AppleXcpmCfgLock` 和 framebuffer stolenmem/fbmem 補好，不用處理。
+- Panasonic BIOS 不能關 CFG Lock / 調 DVMT，config 已用 `AppleXcpmCfgLock` 和 framebuffer stolenmem 補好，不用處理。
 
 ## 2. 開機安裝
 1. 插上 USB，F2 進 BIOS → Exit → Boot Override 選 USB（或把 USB 開機排第一）。
@@ -37,6 +37,11 @@
 
 ## 3. 安裝完成後
 ### 3-1 讓硬碟自己開機（不用再插 USB）
+**快速方式**：在 macOS 裡（repo 已 clone 到本機）執行
+```
+sudo sh tools/install_internal_efi.sh
+```
+會自動找到系統所在硬碟的 EFI 分割區、先完整備份到 `~/EFI-backup-<時間>/`，再寫入 `EFI/OC`（沒有 Windows 時一併寫入 `EFI/BOOT`），並把內建那份的 `LauncherOption` 設為 `Full`。以下是手動方式：
 1. 下載/使用 **MountEFI** 或終端機 `sudo diskutil mount disk0s1`（內建硬碟 EFI 分割區，代號用 `diskutil list` 確認）。
 2. 把 USB `OPENCORE` 裡的 `EFI/OC` 整個複製到內建 EFI 的 `EFI/OC`（雙系統時 **保留 `EFI/Microsoft`**，`EFI/BOOT` 若是 Windows 的就不要覆蓋）。
 3. 編輯內建 EFI 的 `config.plist`（用 ProperTree）：
@@ -63,11 +68,13 @@ config 已把外接 connector 1 和 2 都設成 HDMI。若插 HDMI 沒畫面：
 4. USB-C（Thunderbolt）輸出影像大機率不能用，外接螢幕請走 HDMI。
 
 ### 3-4 音效（風險項目）
-- 這台的音效控制器在 Windows 下是 **SST/DSP 模式（類別碼 0401）**，macOS 可能**完全沒聲音**。
-- config 預設 `layout-id = 3`。沒聲音時依序改 `DeviceProperties → PciRoot(0x0)/Pci(0x1f,0x3) → layout-id`：
-  `3 → 15 → 13 → 77 → 1 → 14 → 22 → 21 → 11 → 23 → 24 → 28 → 33 → 69 → 75`
-  （寫法：layout 15 = `0F000000`，13 = `0D000000`，77 = `4D000000`）
-- 都不行：代表 HDA 沒有暴露給 macOS，可改用 USB 音效卡 / 藍牙耳機。
+- 實測（15.8.3）：HDA 控制器在 macOS 下可正常使用，AppleHDA 能驅動 ALC295（codec `10EC:0295`，子系統 `10F7:8369`），**不是 SST 問題**。
+- **layout 3 會沒聲音**：它把喇叭設在 node 0x17，這台的喇叭應在 node 0x14（ALC295 筆電常見接法）。config 已改為 `layout-id = 13`。
+- 13 仍沒聲音時，依序改 `DeviceProperties → PciRoot(0x0)/Pci(0x1f,0x3) → layout-id`，**先試喇叭在 0x14 的 layout**：
+  `13 → 21 → 15 → 77 → 33 → 75 → 22 → 28 → 69 → 23 → 24`，最後才試喇叭在 0x17 的 `1 → 14`
+  （寫法：13 = `0D000000`，21 = `15000000`，15 = `0F000000`，77 = `4D000000`，33 = `21000000`，75 = `4B000000`）
+- 快速測試：不想改 config 時，可在 boot-args 暫加 `alcid=21` 這類參數（AppleALC 會覆寫 layout-id）。
+- 判斷方式：插耳機若有聲音、喇叭沒有 → 喇叭 node 不對，換 layout；耳機也沒聲音 → 檢查「系統設定 → 聲音 → 輸出」是否選到內建喇叭。
 
 ### 3-5 轉圈捲動（CircleScroll）
 1. 安裝編譯工具：終端機 `xcode-select --install`（需網路，約 1 GB）。
@@ -75,15 +82,43 @@ config 已把外接 connector 1 和 2 都設成 HDMI。若插 HDMI 沒畫面：
    cd /Volumes/MACOS15/PostInstall/CircleScroll
    sh build.sh
    ```
-3. 到「系統設定 → 隱私權與安全性 → 輔助使用」打開 **CircleScroll**。
-4. 選單列出現 `◎`。手指放在**觸控板外圈**沿著圓轉：順時針往下捲、逆時針往上捲（可在選單「反向」）。中間區域照常移動游標，雙指捲動也照常可用。
-5. 選單可調靈敏度（低/中/高/極高）與外圈寬度。
-6. 若圖示顯示 `◎?`，代表沒有抓到多點觸控裝置（VoodooI2C 未正常載入）。
+   會安裝到 `~/Applications/CircleScroll.app`，並設定登入時自動啟動。
+3. 到「系統設定 → 隱私權與安全性 → 輔助使用」打開 **CircleScroll**（每次重新編譯後要移除舊項目再加一次）。
+4. 選單列出現 `◎`。一根手指從**觸控板外圈**開始沿著圓轉：順時針往下捲、逆時針往上捲（可在選單「反向」）。轉超過約 10° 才會進入捲動，捲動時游標會固定不動；中間區域照常移動游標，雙指捲動也照常可用。
+5. 選單可調靈敏度（低/中/高/極高）、外圈寬度（窄/中/寬）、登入時自動啟動。
+6. 若圖示顯示 `◎?`，代表沒有抓到多點觸控裝置：觸控板必須由 **VoodooRMI（RMII2C）** 驅動。用 `ioreg -rc VoodooI2CDeviceNub` 檢查 TPD0 底下是不是 `RMII2C`；若是 `VoodooI2CHIDDevice`，觸控板只是滑鼠模式，無法轉圈捲動。`◎!` 代表還沒給「輔助使用」權限。
+
+### 3-5b HiDPI（文字太小）
+面板是 12.1" 1920×1200，預設以 1:1 顯示，文字很小。
+1. 終端機執行：
+   ```
+   sudo sh /Volumes/MACOS15/PostInstall/hidpi.sh
+   ```
+   會建立 `/Library/Displays/Contents/Resources/Overrides/DisplayVendorID-6af/DisplayProductID-1068`，加入 HiDPI 模式 1680×1050、1600×1000、1440×900、1280×800、1152×720、1024×640、960×600。
+2. 重新開機 →「系統設定 → 顯示器」選 **1280×800**（接近 MacBook 預設字體大小）或 **1440×900**。
+3. 還原：`sudo sh /Volumes/MACOS15/PostInstall/hidpi.sh uninstall` 後重開機。
+   - 設定檔每個模式寫兩筆（`2W 2H 1` 與 `2W 2H 1 0x200000`，同 one-key-hidpi），並帶入面板自己的 `IODisplayEDID`；macOS 14/15 的內建面板只有名稱+scale-resolutions 時常常只改名、不出現 HiDPI 模式。腳本也會清掉 WindowServer 的顯示模式快取。
+   - config 已移除 `framebuffer-fbmem`（`0x3EA50009` 原生為動態），只保留 `framebuffer-stolenmem = 19MB`。
+   - **目前狀態：原生 HiDPI 不可用。** framebuffer 已有 2560×1600 等 2x 模式，但 macOS 15 的 WindowServer 把這台內建面板所有 density 2.0 模式都標成不可用，強制切換回傳 CGError 1007（`Mode … not available`）。暫時改用 1x 縮放模式：
+     ```
+     cd tools && clang -fobjc-arc -framework Foundation -framework ApplicationServices -sectcreate __TEXT __info_plist tool-Info.plist -o cgsmodes cgsmodes.m
+     ./cgsmodes            # 列出 WindowServer 內部所有模式
+     ./cgsmodes 40 save    # 1440×900（#40），46 = 1600×1000，34 = 1280×800，18 = 原生 1920×1200
+     ```
+     編號依實際列表為準。要清晰的 HiDPI 只能用虛擬螢幕＋鏡像（例如 BetterDisplay）。
+4. OpenCore 開機選單已設 `UIScale = 2`（`NVRAM → 4D1EDE05… → UIScale`），開機選單和開機文字也會放大。
 
 ### 3-6 其他
 - 鍵盤：日文 JIS 配列已預設（`prev-lang:kbd = zh-Hant:16384`），「系統設定 → 鍵盤」可再調整。
 - 電池、亮度、亮度快捷鍵：ECEnabler + SMCBatteryManager + SSDT-PNLF + BrightnessKeys。Panasonic 的 Fn 亮度鍵若沒反應，可在「鍵盤快速鍵」改用 F14/F15。
-- 睡眠：先在「系統設定 → 電池 → 選項」關閉「網路喚醒」；終端機 `sudo pmset -a hibernatemode 0 proximitywake 0 tcpkeepalive 0`。
+- 睡眠：**這台 BIOS 只支援 Windows 的新式待命（Modern Standby / S0ix）**：DSDT 只有 `_S0_ _S4_ _S5_`、沒有 `_S3_`，FACP 設了 `LOW_POWER_S0_IDLE_CAPABLE`。macOS 不支援 S0ix，因此合蓋、按電源鍵都不會睡（上蓋 `Notify(LID0,0x80)` 與電源鍵 `Notify(PWRB,0x80)` 其實都有送到 macOS）。
+  - config 已加入 `SSDT-S3.aml`（由 `tools/make_ssdt_s3.py` 產生，只宣告 `Name(\_S3, Package(){5,5,0,0})`）補上 S3。
+  - 能否正常喚醒取決於 BIOS 是否保留 S3 喚醒流程；若喚醒時變成重新開機，到 config 把 `SSDT-S3.aml` 設 `Enabled=false` 即可還原。
+  - 搭配設定（終端機）：`sudo pmset -a hibernatemode 0 standby 0 autopoweroff 0 powernap 0 tcpkeepalive 0 proximitywake 0`，並在「系統設定 → 電池 → 選項」關閉「網路喚醒」。
+  - 實測：加入 SSDT-S3 後合蓋會進入睡眠（`Clamshell Sleep`）且能正常喚醒（BIOS 保留 S3 resume），但約 5 秒後自己醒來（`DarkWake from Invalid … due to /HID Activity`）。
+  - 已加 `SSDT-GPRW.aml`（`tools/make_ssdt_gprw.py` 產生）＋ ACPI 補丁 `GPRW→XPRW`（只改 DSDT 的方法定義，Count 1）：GPE 0x6D（USB/音效/網卡 PME）不再能喚醒系統，其他喚醒來源不變。副作用：睡眠中按 USB 鍵盤／滑鼠不會喚醒，請用開蓋或電源鍵。
+  - 電源開關：會送到 macOS（EC `_QF0` → `Notify(PWRB,0x80)` → AppleACPIButton，HID consumer page），但 macOS 不會因此睡眠。CircleScroll 會接手：收到電源鍵就呼叫 `IOPMSleepSystem`（選單「撥電源開關進入睡眠」可關閉；剛喚醒 5 秒內忽略）。
+  - Panasonic 入睡/喚醒提示音：Windows 新式待命時由 `PEPD._DSM` 呼叫 `EC0.EC54(x)` 寫 EC 暫存器 0x0A（螢幕關 0x80 → 進入待命 0x83 → 離開待命 0x80 → 螢幕開 0x00）。macOS 走 S3 不會呼叫，所以沒聲音。已加 `SSDT-ECSLEEP.aml`（`tools/make_ssdt_ecsleep.py`）＋ `_PTS→ZPTS`、`_WAK→ZWAK` 補丁，在 S3 入睡/喚醒時照同樣順序寫入。若喚醒異常，把這三項設 `Enabled=false` 即可。
 - 不支援：指紋（Synaptics，已從 USB 對應表排除）、Thunderbolt 熱插拔、AirDrop／接力／隨航（Intel 網卡限制，AirportItlwm 也一樣）。
 - Windows 時間錯亂：在 Windows 用系統管理員執行
   `reg add "HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation" /v RealTimeIsUniversal /t REG_DWORD /d 1 /f`
@@ -96,12 +131,13 @@ config 已把外接 connector 1 和 2 都設成 HDMI。若插 HDMI 沒畫面：
 | OpenCore 選單看不到 Recovery | 按空白鍵顯示隱藏項目；確認 USB `OPENCORE/com.apple.recovery.boot/BaseSystem.dmg` 存在 |
 | 卡在 `[EB|#LOG:EXITBS:START]` | config 改 `Booter → Quirks → SetupVirtualMap = false` 再試；仍不行改 `DevirtualiseMmio = false` |
 | 卡在 `IOConsoleUsers: gIOScreenLock…` / 黑屏 | 內顯問題：boot-args 暫加 `-igfxvesa` 進系統後檢查 framebuffer |
-| 觸控板不動 | 外接滑鼠先裝完；確認 SSDT-XOSI 與 `_OSI→XOSI` 補丁都啟用；IORegistryExplorer 看 `TPD0` 下是否有 VoodooI2CHIDDevice |
+| 觸控板不動 | 外接滑鼠先裝完；確認 SSDT-XOSI 與 `_OSI→XOSI` 補丁都啟用；`ioreg -rc VoodooI2CDeviceNub` 看 `TPD0` 下是 `RMII2C`（正常）或 `VoodooI2CHIDDevice`（備援） |
+| 觸控板只能移游標、沒有雙指捲動／手勢 | 代表 RMII2C 沒接上、退回 VoodooI2CHID 滑鼠模式。確認 config 中 `VoodooRMI.kext`、`VoodooRMI…/VoodooInput.kext`、`RMII2C.kext` 都是 `Enabled=true`，且 `VoodooI2C…/VoodooInput.kext` 為 `false`（同時只能載入一份 VoodooInput） |
 | 安裝到一半 "An error occurred..." | 磁碟工具程式確認目標為 APFS；改用腳本選項 2（startosinstall） |
 | 想回到乾淨狀態 | OpenCore 選單按空白鍵 → Reset NVRAM |
 
 ## EFI 內容摘要
 - **ACPI**：SSDT-PLUG、SSDT-EC-USBX-LAPTOP（保留真 EC0）、SSDT-AWAC-DISABLE、SSDT-PMC、SSDT-PNLF、SSDT-SBUS-MCHC、SSDT-XOSI ＋ `_OSI→XOSI` 補丁
-- **Kexts**：Lilu、VirtualSMC(+Processor/Battery)、WhateverGreen、AppleALC、ECEnabler、NVMeFix、IntelMausi、AirportItlwm 2.4.0（itlwm 停用作為備援）、BlueToolFixup、IntelBTPatcher、IntelBluetoothFirmware、VoodooPS2(僅鍵盤)、VoodooI2C(+GPIO/Services/Input)、VoodooI2CHID、BrightnessKeys、USBMap
+- **Kexts**：Lilu、VirtualSMC(+Processor/Battery)、WhateverGreen、AppleALC、ECEnabler、NVMeFix、IntelMausi、AirportItlwm 2.4.0（itlwm 停用作為備援）、BlueToolFixup、IntelBTPatcher、IntelBluetoothFirmware、VoodooPS2(僅鍵盤)、VoodooI2C(+GPIO/Services)、VoodooRMI 1.4.3(+VoodooInput/RMII2C，觸控板多點觸控)、VoodooI2CHID（備援，滑鼠模式）、BrightnessKeys、USBMap
 - **USBMap**（依 Panasonic ACPI `_UPC` 與實機裝置位置產生，共 9 port）：HS01/SS01、HS03/SS03、HS04/SS04（三個 USB-A）、HS02（USB-C 的 USB2）、HS06（鏡頭）、HS10（藍牙）
-- **iGPU**：platform-id `0900A53E`、device-id `9B3E0000`、stolenmem 19MB / fbmem 9MB、con1/con2 = HDMI、背光暫存器修正
+- **iGPU**：platform-id `0900A53E`、device-id `9B3E0000`、stolenmem 19MB、con1/con2 = HDMI、背光暫存器修正
