@@ -3,7 +3,7 @@
 #   sh build.sh                    build + install for this user
 #   sh build.sh --app-only <dir>   build + sign only, copy CircleScroll.app into <dir> (used by package.sh)
 set -e
-VERSION=1.1
+VERSION=1.2
 SRC="$(cd "$(dirname "$0")" && pwd)/CircleScroll.m"
 
 if ! xcode-select -p >/dev/null 2>&1; then
@@ -32,6 +32,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
 	<key>CFBundleVersion</key><string>$VERSION</string>
 	<key>CFBundleDevelopmentRegion</key><string>en</string>
 	<key>CFBundleLocalizations</key><array><string>en</string><string>ja</string><string>zh-Hant</string></array>
+	<key>NSBluetoothAlwaysUsageDescription</key><string>CircleScroll turns Bluetooth off during sleep and back on after wake.</string>
 	<key>NSHumanReadableCopyright</key><string>Panasonic CF-SV9 hackintosh project</string>
 	<key>LSMinimumSystemVersion</key><string>12.0</string>
 	<key>LSUIElement</key><true/>

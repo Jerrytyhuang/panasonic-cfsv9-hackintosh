@@ -8,6 +8,10 @@
 // as an Apple multitouch device. Menu bar shows "◎?" when no multitouch device is found and
 // "◎!" while Accessibility permission is missing.
 //
+// Bluetooth: the CF-SV9's Intel AX201 Bluetooth loses power in S3 and re-enumerates on every wake;
+// on macOS 15 bluetoothd then often crash-loops until reboot. CircleScroll turns Bluetooth off right
+// before sleep and back on a few seconds after a full wake (menu item, on by default).
+//
 // Build: sh build.sh   (needs Command Line Tools: xcode-select --install)
 
 #import <Cocoa/Cocoa.h>
@@ -16,6 +20,7 @@
 #import <math.h>
 #import <stdatomic.h>
 #import <IOKit/pwr_mgt/IOPMLib.h>
+#import <IOKit/IOMessage.h>
 #import <sys/sysctl.h>
 #import <sys/time.h>
 
@@ -378,15 +383,50 @@ static CGEventRef watchCallback(CGEventTapProxy proxy, CGEventType type, CGEvent
     return ev;
 }
 
+// ------------------------------------------------------------------ Bluetooth power (IOBluetooth, private)
+static int (*pBTGetPower)(void);
+static void (*pBTSetPower)(int);
+static BOOL loadBluetooth(void) {
+    static int ok = -1;
+    if (ok < 0) {
+        void *h = dlopen("/System/Library/Frameworks/IOBluetooth.framework/IOBluetooth", RTLD_LAZY);
+        pBTGetPower = h ? dlsym(h, "IOBluetoothPreferenceGetControllerPowerState") : NULL;
+        pBTSetPower = h ? dlsym(h, "IOBluetoothPreferenceSetControllerPowerState") : NULL;
+        ok = pBTGetPower && pBTSetPower;
+        if (!ok) csLog(@"bluetooth: IOBluetooth power functions not found");
+    }
+    return ok;
+}
+static atomic_bool gBTSleepOff = true;   // menu: turn Bluetooth off during sleep
+
 // ------------------------------------------------------------------ app
 @interface AppDelegate : NSObject <NSApplicationDelegate>
 - (void)rebuildMenu;
+- (void)systemWillSleep;
 @property (strong) NSStatusItem *item;
 @property (strong) NSArray *devices;
 @property BOOL trusted;
 @end
 
 static NSString *const kAgentLabel = @"local.circlescroll";
+static io_connect_t gPMRoot;
+static AppDelegate *gApp;
+
+// kIOMessageSystemWillSleep arrives before every sleep (also the ones after a dark wake);
+// the system waits for IOAllowPowerChange, so Bluetooth can be switched off first.
+static void pmCallback(void *ref, io_service_t svc, natural_t type, void *arg) {
+    switch (type) {
+    case kIOMessageCanSystemSleep:
+        IOAllowPowerChange(gPMRoot, (long)arg);
+        break;
+    case kIOMessageSystemWillSleep:
+        [gApp systemWillSleep];
+        IOAllowPowerChange(gPMRoot, (long)arg);
+        break;
+    default:
+        break;
+    }
+}
 
 @implementation AppDelegate
 
@@ -395,8 +435,10 @@ static NSString *const kAgentLabel = @"local.circlescroll";
 - (void)applicationWillTerminate:(NSNotification *)n { showCursor(); }
 
 - (void)applicationDidFinishLaunching:(NSNotification *)n {
-    [self.d registerDefaults:@{@"enabled": @YES, @"reverse": @NO, @"ppd": @3.0, @"ring": @0.28, @"powerSleep": @YES}];
+    [self.d registerDefaults:@{@"enabled": @YES, @"reverse": @NO, @"ppd": @3.0, @"ring": @0.28, @"powerSleep": @YES,
+                               @"btSleepOff": @YES}];
     atomic_store(&gPowerSleep, [self.d boolForKey:@"powerSleep"]);
+    atomic_store(&gBTSleepOff, [self.d boolForKey:@"btSleepOff"]);
     atomic_store(&gEnabled, [self.d boolForKey:@"enabled"]);
     atomic_store(&gReverse, [self.d boolForKey:@"reverse"]);
     atomic_store(&gPixelsPerDegree, (float)[self.d doubleForKey:@"ppd"]);
@@ -418,6 +460,13 @@ static NSString *const kAgentLabel = @"local.circlescroll";
 
     [NSWorkspace.sharedWorkspace.notificationCenter addObserver:self selector:@selector(didWake:)
                                                            name:NSWorkspaceDidWakeNotification object:nil];
+    gApp = self;
+    IONotificationPortRef pmPort = NULL; io_object_t pmNotifier;
+    gPMRoot = IORegisterForSystemPower(NULL, &pmPort, pmCallback, &pmNotifier);
+    if (gPMRoot) CFRunLoopAddSource(CFRunLoopGetMain(), IONotificationPortGetRunLoopSource(pmPort), kCFRunLoopCommonModes);
+    else csLog(@"IORegisterForSystemPower failed");
+    // Bluetooth was switched off for a sleep that never ended in a normal wake (crash, reboot): restore it
+    if ([self.d boolForKey:@"btTurnedOff"]) [self restoreBluetooth:@"launch"];
     [NSTimer scheduledTimerWithTimeInterval:3 repeats:YES block:^(NSTimer *tm) {
         BOOL wasTrusted = self.trusted;
         NSUInteger hadDevices = self.devices.count;
@@ -455,6 +504,38 @@ static NSString *const kAgentLabel = @"local.circlescroll";
 - (void)didWake:(NSNotification *)n {
     gLastWake = CFAbsoluteTimeGetCurrent();
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self startDevices]; });
+    // full (user) wake only: dark wakes do not post this, so Bluetooth stays off through maintenance wakes
+    if ([self.d boolForKey:@"btTurnedOff"])
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+            [self restoreBluetooth:@"wake"];
+        });
+}
+
+// called on the main run loop from pmCallback, before IOAllowPowerChange
+- (void)systemWillSleep {
+    if (!atomic_load(&gBTSleepOff) || !loadBluetooth()) return;
+    int st = pBTGetPower();
+    if (st != 1) { csLog(@"bluetooth: sleep, power state %d, left alone", st); return; }
+    pBTSetPower(0);
+    [self.d setBool:YES forKey:@"btTurnedOff"];
+    [self.d synchronize];
+    for (int i = 0; i < 20 && pBTGetPower() != 0; i++) usleep(100 * 1000);   // up to 2 s
+    csLog(@"bluetooth: off for sleep (now %d)", pBTGetPower());
+}
+
+- (void)restoreBluetooth:(NSString *)why {
+    if (!loadBluetooth()) return;
+    [self.d setBool:NO forKey:@"btTurnedOff"];
+    pBTSetPower(1);
+    csLog(@"bluetooth: on after %@", why);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 8 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        int st = pBTGetPower();
+        csLog(@"bluetooth: power state %d, 8 s after turning on", st);
+        if (st != 1) {   // controller not up yet: try once more
+            pBTSetPower(1);
+            csLog(@"bluetooth: retry on");
+        }
+    });
 }
 
 - (void)checkTrust:(BOOL)prompt {
@@ -541,6 +622,7 @@ static NSString *L(NSString *zh, NSString *ja, NSString *en) {
 
     [m addItem:NSMenuItem.separatorItem];
     [self add:m title:L(@"撥電源開關進入睡眠", @"電源スライドスイッチでスリープ", @"Power slide switch puts Mac to sleep") action:@selector(togglePowerSleep:) tag:0 on:atomic_load(&gPowerSleep)];
+    [self add:m title:L(@"睡眠時暫時關閉藍牙（避免喚醒後失效）", @"スリープ中は Bluetooth をオフ（復帰後の不具合対策）", @"Turn Bluetooth off during sleep (fixes Bluetooth after wake)") action:@selector(toggleBTSleep:) tag:0 on:atomic_load(&gBTSleepOff)];
     [self add:m title:L(@"登入時自動啟動", @"ログイン時に起動", @"Launch at login") action:@selector(toggleLogin:) tag:0 on:[self agentInstalled]];
     if (!self.trusted) [self add:m title:L(@"打開「輔助使用」設定…", @"「アクセシビリティ」設定を開く…", @"Open Accessibility settings…") action:@selector(openAX:) tag:0 on:NO];
     [self add:m title:L(@"重新偵測觸控板", @"タッチパッドを再検出", @"Rescan touchpad") action:@selector(rescan:) tag:0 on:NO];
@@ -554,6 +636,7 @@ static NSString *L(NSString *zh, NSString *ja, NSString *en) {
 - (void)toggleReverse:(id)s { bool v = !atomic_load(&gReverse); atomic_store(&gReverse, v); [self.d setBool:v forKey:@"reverse"]; [self rebuildMenu]; }
 - (void)setSensitivity:(NSMenuItem *)s { double v = [@[@1.5, @3.0, @5.0, @8.0][s.tag] doubleValue]; atomic_store(&gPixelsPerDegree, (float)v); [self.d setDouble:v forKey:@"ppd"]; [self rebuildMenu]; }
 - (void)setRing:(NSMenuItem *)s { double v = [@[@0.18, @0.28, @0.38][s.tag] doubleValue]; atomic_store(&gRingWidth, (float)v); [self.d setDouble:v forKey:@"ring"]; [self rebuildMenu]; }
+- (void)toggleBTSleep:(id)s { bool v = !atomic_load(&gBTSleepOff); atomic_store(&gBTSleepOff, v); [self.d setBool:v forKey:@"btSleepOff"]; [self rebuildMenu]; }
 - (void)togglePowerSleep:(id)s { bool v = !atomic_load(&gPowerSleep); atomic_store(&gPowerSleep, v); [self.d setBool:v forKey:@"powerSleep"]; [self rebuildMenu]; }
 - (void)rescan:(id)s { [self startDevices]; [self checkTrust:NO]; [self rebuildMenu]; }
 - (void)openAX:(id)s {

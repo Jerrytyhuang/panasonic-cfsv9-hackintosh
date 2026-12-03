@@ -101,6 +101,15 @@ for p in COPY:
     src = find_kext(p)
     shutil.copytree(src, os.path.join(K, os.path.basename(src)))
 
+# VoodooPS2: give the Panasonic EC's PS/2 keyboard time to come back after S3 before the
+# controller is re-initialised (default 10 ms; the internal keyboard could stay dead after a long sleep)
+_ps2 = os.path.join(K, "VoodooPS2Controller.kext", "Contents", "Info.plist")
+with open(_ps2, "rb") as f:
+    _p = plistlib.load(f)
+_p["IOKitPersonalities"]["ApplePS2Controller"]["Platform Profile"]["Default"]["WakeDelay"] = 500
+with open(_ps2, "wb") as f:
+    plistlib.dump(_p, f)
+
 # Custom USB map (codeless kext) built from Panasonic SSD4 _UPC + live device locations
 # port numbers: HSxx = xx ; SSxx = SSPA(0x0D) + xx - 1
 USB_PORTS = {

@@ -85,7 +85,7 @@
 					<key>MouseWakeFirst</key>
 					<false/>
 					<key>WakeDelay</key>
-					<integer>10</integer>
+					<integer>500</integer>
 				</dict>
 				<key>HPQOEM</key>
 				<dict>
