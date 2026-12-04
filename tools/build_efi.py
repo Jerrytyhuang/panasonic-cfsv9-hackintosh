@@ -251,9 +251,10 @@ cfg["DeviceProperties"]["Add"] = {
         "framebuffer-con1-type": d("00080000"),
         "framebuffer-con2-enable": d("01000000"),
         "framebuffer-con2-type": d("00080000"),
-        # con2 moved from port 6 (BusID 0x04) to port 7 / DDI D (BusID 0x06): with ports 5 and 6 as HDMI
-        # a plugged HDMI cable produced no hot-plug event at all
-        "framebuffer-con2-busid": d("06000000"),
+        # BusID sweep for the HDMI port. Already tried, with no hot-plug event: con1 0x05 + con2 0x04
+        # (native) and con2 0x06. Now trying con1 0x01 + con2 0x02.
+        "framebuffer-con1-busid": d("01000000"),
+        "framebuffer-con2-busid": d("02000000"),
         "enable-backlight-registers-fix": d("01000000"),
         "enable-backlight-smoother": d("01000000"),
     },

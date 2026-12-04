@@ -359,6 +359,10 @@
 				<data>
 				AQAAAA==
 				</data>
+				<key>framebuffer-con1-busid</key>
+				<data>
+				AQAAAA==
+				</data>
 				<key>framebuffer-con1-enable</key>
 				<data>
 				AQAAAA==
@@ -369,7 +373,7 @@
 				</data>
 				<key>framebuffer-con2-busid</key>
 				<data>
-				BgAAAA==
+				AgAAAA==
 				</data>
 				<key>framebuffer-con2-enable</key>
 				<data>
