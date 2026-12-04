@@ -37,7 +37,7 @@ OpenCore 1.0.8 · macOS 15.8.3 · SMBIOS `MacBookPro16,2` · [Releases](https://
 | 內顯加速 | ✅ | Metal 3 |
 | Wi-Fi | ✅ | [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 0.7.0-beta.2（AirportItlwm 分支），用原生 Wi-Fi 選單連線；AirportItlwm 2.4.0 保留作備援 |
 | AirDrop | ✅ beta | ForbiddenItlwm＋BTLEAdvFixup，雙向實測成功、睡眠喚醒後正常。更新 macOS 前先拿掉 `-btleadv` |
-| AirPods 自動切換裝置 | ✅ | AirPods Pro 設定與 iPhone ↔ Mac 自動切換實測可用 |
+| AirPods 自動切換裝置 | ✅ | AirPods Pro 設定、iPhone ↔ Mac 自動切換、來電時切到 iPhone、通話結束後回到 Mac 繼續播放，都實測可用 |
 | 藍牙 | ✅ | IntelBluetoothFirmware 2.4.0＋BlueToolFixup＋BTLEAdvFixup（取代 IntelBTPatcher），以及 NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
 | 有線網路、電池、背光、USB（9 port）、CPU 電源管理 | ✅ | |
 | 音效 | ✅ | AppleALC `layout-id = 13`（喇叭在 node 0x14；layout 3 沒聲音） |
@@ -101,7 +101,7 @@ OpenCore で Panasonic Let's note CF-SV9 に macOS 15 Sequoia をインストー
 | 内蔵 GPU のアクセラレーション | ✅ | Metal 3 |
 | Wi-Fi | ✅ | [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 0.7.0-beta.2（AirportItlwm のフォーク）。標準の Wi-Fi メニューで接続。AirportItlwm 2.4.0 は予備として同梱 |
 | AirDrop | ✅ beta | ForbiddenItlwm＋BTLEAdvFixup。双方向で動作確認、スリープ復帰後も正常。macOS アップデート前に `-btleadv` を外すこと |
-| AirPods の自動切り替え | ✅ | AirPods Pro の設定と iPhone ↔ Mac の自動切り替えを確認済み |
+| AirPods の自動切り替え | ✅ | AirPods Pro の設定、iPhone ↔ Mac の自動切り替え、着信時の iPhone への切り替え、通話後の Mac での再生再開を確認済み |
 | Bluetooth | ✅ | IntelBluetoothFirmware 2.4.0＋BlueToolFixup＋BTLEAdvFixup（IntelBTPatcher の代わり）、NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
 | 有線 LAN、バッテリー、バックライト、USB（9 ポート）、CPU 電源管理 | ✅ | |
 | サウンド | ✅ | AppleALC `layout-id = 13`（スピーカーは node 0x14。layout 3 では音が出ません） |
@@ -165,7 +165,7 @@ macOS 15 Sequoia on the Panasonic Let's note CF-SV9 with OpenCore. The installer
 | iGPU acceleration | ✅ | Metal 3 |
 | Wi-Fi | ✅ | [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 0.7.0-beta.2 (AirportItlwm fork); native Wi-Fi menu; AirportItlwm 2.4.0 kept as a fallback |
 | AirDrop | ✅ beta | ForbiddenItlwm + BTLEAdvFixup; tested both ways, fine after sleep. Remove `-btleadv` before a macOS update |
-| AirPods automatic switching | ✅ | AirPods Pro settings and iPhone ↔ Mac automatic switching tested |
+| AirPods automatic switching | ✅ | AirPods Pro settings, iPhone ↔ Mac automatic switching, switching to the iPhone for a call and resuming playback on the Mac afterwards: all tested |
 | Bluetooth | ✅ | IntelBluetoothFirmware 2.4.0 + BlueToolFixup + BTLEAdvFixup (replaces IntelBTPatcher), NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
 | Ethernet, battery, backlight, USB (9 ports), CPU power management | ✅ | |
 | Audio | ✅ | AppleALC `layout-id = 13` (speaker on node 0x14; layout 3 is silent) |
