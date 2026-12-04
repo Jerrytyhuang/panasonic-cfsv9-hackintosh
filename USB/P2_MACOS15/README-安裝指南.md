@@ -27,7 +27,7 @@
 3. Recovery 裡開 **磁碟工具程式** → 左上「顯示方式」→「顯示所有裝置」：
    - **雙系統**：選 Crucial 硬碟 → 分割 → 「+」新增分割區，格式 **APFS**，名稱 `Macintosh HD`，用掉剛才空出的空間。**不要動 Windows 和 EFI 分割區。**
    - **整顆清空**：選 Crucial 硬碟（最上層）→ 清除 → 名稱 `Macintosh HD`、格式 APFS、配置 GUID。
-   **Wi-Fi**：Recovery 和安裝程式裡就能用 Wi-Fi（AirportItlwm 是從 OpenCore 注入的，Recovery 15.6.1 和安裝程式都是 Darwin 24，在它可載入的範圍內）。右上角選單列會出現 Wi-Fi 圖示，可以直接連線。安裝本身是離線的，但完成後的「設定助理」要求連網時，就從這裡選 Wi-Fi；也可以選「我的電腦未連接網際網路」略過。
+   **Wi-Fi**：Recovery 和安裝程式裡就能用 Wi-Fi（Wi-Fi 驅動是從 OpenCore 注入的，Recovery 15.6.1 和安裝程式都是 Darwin 24，在它可載入的範圍內。目前的 ForbiddenItlwm 在 Recovery 裡的表現還沒實測，若沒有 Wi-Fi，照 3-2 的「備援」改回 AirportItlwm）。右上角選單列會出現 Wi-Fi 圖示，可以直接連線。安裝本身是離線的，但完成後的「設定助理」要求連網時，就從這裡選 Wi-Fi；也可以選「我的電腦未連接網際網路」略過。
 4. 關掉磁碟工具程式 → 選單列「工具程式 → 終端機」，輸入：
    ```
    sh /Volumes/MACOS15/offline-install.sh
@@ -51,13 +51,20 @@ sudo sh tools/install_internal_efi.sh
    - `Misc → Boot → HideAuxiliary` 改 `true`（隱藏 Recovery 等項目，需要時按空白鍵叫出）
 4. 開機選單選 Windows 就會進 Windows（OpenCore 會自動偵測 Windows Boot Manager）。
 
-### 3-2 Wi-Fi
-- 使用 **AirportItlwm 2.4.0（Sequoia 版）**，由 OpenIntelWireless/itlwm（commit `7204c69`）編譯的 Sequoia 版，已內含在 EFI 中；單獨下載見 [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) 的 `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip`（HP x360 830 G6 + AX200 與本機 AX201 在 15.8.3 實測可用）。原始碼：<https://github.com/OpenIntelWireless/itlwm>。
+### 3-2 Wi-Fi 與 AirDrop
+- **AirDrop 可以用了（beta）**：EFI 預設使用 **[ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 0.7.0-beta.2（Sequoia 版）**，這是 AirportItlwm 的分支，加上 AirDrop 需要的 AWDL；同時搭配 **BTLEAdvFixup 0.9.11**，讓 Intel 藍牙能發出 AirDrop 的 LE 廣播。
+  - 本機實測（AX201、15.8.3 24H241）：iPhone → Mac、Mac → iPhone 都成功，AirDrop 頻道 149，睡眠喚醒後 Wi-Fi、藍牙、AirDrop 都正常。專案說明裡接力、共用剪貼板也能用；隨航、通用控制透過 Wi-Fi 不能用。
+  - 設定：`IntelBTPatcher.kext` 必須停用（和 BTLEAdvFixup hook 同一個函式，同時載入會 panic），boot-args 加 `-btleadv`，載入順序為 IntelBluetoothFirmware → BlueToolFixup → BTLEAdvFixup。
+  - AirDrop 需要 Mac 連著 Wi-Fi；AirDrop 監聽運作時一般 Wi-Fi 會稍微慢一點。
+  - ⚠️ **更新 macOS 前**：先把 boot-args 的 `-btleadv` 拿掉開一次機再更新，否則增量更新可能失敗；更新後確認新版本在 ForbiddenItlwm 的支援清單裡再加回來。
+  - 這是 beta 的核心驅動，作者聲明大部分程式碼由 AI 輔助撰寫。驅動以 GPL-2.0、BTLEAdvFixup 以 GPL-3.0 授權，原始碼見上方連結的 `v0.7.0-beta.2` tag。
+- **沒有 AirDrop 的備用驅動**：EFI 裡仍保留（已停用）**AirportItlwm 2.4.0（Sequoia 版）**，由 OpenIntelWireless/itlwm（commit `7204c69`）編譯的 Sequoia 版，已內含在 EFI 中；單獨下載見 [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) 的 `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip`（HP x360 830 G6 + AX200 與本機 AX201 在 15.8.3 實測可用）。原始碼：<https://github.com/OpenIntelWireless/itlwm>。
 - 直接用 macOS **原生 Wi-Fi 選單**連線，**不需要 HeliPort**，SIP 不用關，也不需要 OCLP root patch。
 - 設定和該 repo 一致：`SecureBootModel = Disabled`、AirportItlwm 限定 Darwin 24（MinKernel 24.0.0 / MaxKernel 24.99.99），boot-args 加 `-btlfxallowanyaddr`（藍牙）。
 - 這台 AX201 的韌體 `iwlwifi-QuZ-a0-hr-b0-68` 和 PCI ID `8086:02F0` 都在這個 kext 裡，安裝階段就能用 Wi-Fi。
-- **備援**：如果 AirportItlwm 不能用，到 config.plist 把 `AirportItlwm.kext` 設成 `Enabled=false`、`itlwm.kext` 設成 `true`，然後安裝 `PostInstall/HeliPort.dmg`，從 HeliPort 選單連線。
-- **升級到 macOS 26 前**：這個 AirportItlwm 只會在 15.x 載入（MaxKernel 24.99.99），升級後會沒有 Wi-Fi，要先換成支援新版的 kext 或改用 itlwm。
+- **備援 1（改回 AirportItlwm，沒有 AirDrop）**：config.plist 裡停用 `ForbiddenItlwm.kext`、`BTLEAdvFixup.kext`，啟用 `AirportItlwm.kext`、`IntelBTPatcher.kext`，並拿掉 boot-args 的 `-btleadv`。
+- **備援 2**：如果 AirportItlwm 也不能用，把 `itlwm.kext` 設成 `true`（其他 Wi-Fi kext 停用），然後安裝 `PostInstall/HeliPort.dmg`，從 HeliPort 選單連線。
+- **升級到 macOS 26 前**：ForbiddenItlwm 和 BTLEAdvFixup 用的是 Sequoia 版，只會在 15.x 載入（MaxKernel 24.99.99），升級後會沒有 Wi-Fi，要先換成 ForbiddenItlwm 的 Tahoe 版或改用 itlwm。
 - 有線網路（I219-V）插上即用。
 
 ### 3-3 HDMI
@@ -127,7 +134,7 @@ HDMI 已可使用（實測 1920×1080 螢幕）。這台的 HDMI 口在 **connec
   - **藍牙完全不能用（開機就失效）**：系統紀錄出現 `OI_HciIfc_Init_USB -- Initialization failed`，bluetoothd 每 17 秒崩潰一次，可能讓系統週期性卡頓。原因是缺少 NVRAM `7C436110…` 的 `bluetoothExternalDongleFailed = 00` 和 `bluetoothInternalControllerInfo = 00×14`（macOS 12 以後 Intel 藍牙需要，見 Dortania 藍牙指南）。config 已加入 Add 與 Delete。
   - 喚醒後藍牙失效：AX201 的藍牙在 S3 會斷電，每次喚醒都在 USB 上重新連線（`HS10 … hardware connection lost`），macOS 15 的 bluetoothd 常常因此反覆崩潰，只能重開機。CircleScroll 1.2 會在睡眠前關閉藍牙、完整喚醒 3 秒後再打開（選單「睡眠時暫時關閉藍牙」，預設開啟；第一次可能會詢問藍牙權限）。
   - 喚醒後鍵盤失效：VoodooPS2Controller 的 `WakeDelay` 由 10 ms 改為 500 ms，讓 Panasonic EC 的 PS/2 鍵盤在控制器重新初始化前先恢復。
-- 不支援：指紋（Synaptics，已從 USB 對應表排除）、Thunderbolt 熱插拔、AirDrop／接力／隨航（Intel 網卡限制，AirportItlwm 也一樣）。
+- 不支援：指紋（Synaptics，已從 USB 對應表排除）、Thunderbolt 熱插拔、透過 Wi-Fi 的隨航／通用控制（AirDrop 見 3-2）。
 - Windows 時間錯亂：在 Windows 用系統管理員執行
   `reg add "HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation" /v RealTimeIsUniversal /t REG_DWORD /d 1 /f`
 
@@ -146,6 +153,6 @@ HDMI 已可使用（實測 1920×1080 螢幕）。這台的 HDMI 口在 **connec
 
 ## EFI 內容摘要
 - **ACPI**：SSDT-PLUG、SSDT-EC-USBX-LAPTOP（保留真 EC0）、SSDT-AWAC-DISABLE、SSDT-PMC、SSDT-PNLF、SSDT-SBUS-MCHC、SSDT-XOSI ＋ `_OSI→XOSI` 補丁、SSDT-S3、SSDT-GPRW ＋ `GPRW→XPRW`、SSDT-ECSLEEP ＋ `_PTS→ZPTS`／`_WAK→ZWAK`
-- **Kexts**：Lilu、VirtualSMC(+Processor/Battery)、WhateverGreen、AppleALC、ECEnabler、NVMeFix、IntelMausi、AirportItlwm 2.4.0（itlwm 停用作為備援）、BlueToolFixup、IntelBTPatcher、IntelBluetoothFirmware、VoodooPS2(僅鍵盤)、VoodooI2C(+GPIO/Services)、VoodooRMI 1.4.3(+VoodooInput/RMII2C，觸控板多點觸控)、VoodooI2CHID（備援，滑鼠模式）、BrightnessKeys、USBMap
+- **Kexts**：Lilu、VirtualSMC(+Processor/Battery)、WhateverGreen、AppleALC、ECEnabler、NVMeFix、IntelMausi、ForbiddenItlwm 0.7.0-beta.2（AirportItlwm 2.4.0、itlwm 停用作為備援）、IntelBluetoothFirmware、BlueToolFixup、BTLEAdvFixup 0.9.11（IntelBTPatcher 停用）、VoodooPS2(僅鍵盤)、VoodooI2C(+GPIO/Services)、VoodooRMI 1.4.3(+VoodooInput/RMII2C，觸控板多點觸控)、VoodooI2CHID（備援，滑鼠模式）、BrightnessKeys、USBMap
 - **USBMap**（依 Panasonic ACPI `_UPC` 與實機裝置位置產生，共 9 port）：HS01/SS01、HS03/SS03、HS04/SS04（三個 USB-A）、HS02（USB-C 的 USB2）、HS06（鏡頭）、HS10（藍牙）
 - **iGPU**：platform-id `0900A53E`、device-id `9B3E0000`、stolenmem 19MB、con2 = HDMI（BusID 0x02 + LSPCON）、背光暫存器修正

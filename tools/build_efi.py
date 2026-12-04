@@ -78,6 +78,11 @@ COPY = [
     # verified working on 15.8.3 with Intel AX200; binary contains AX201 QuZ firmware + PCI 8086:02F0)
     kdir("AirportItlwm-2.4.0-x360", "AirportItlwm.kext"),
     kdir("itlwm_v2.3.0_stable.kext", "itlwm.kext"),  # fallback, disabled (use with HeliPort)
+    # AirDrop: ForbiddenItlwm (AirportItlwm fork with AWDL) + BTLEAdvFixup, Sequoia builds, from
+    # https://github.com/retropineaple/ForbiddenItlwm/releases/tag/v0.7.0-beta.2 (BETA). Verified on this CF-SV9
+    # (AX201, 15.8.3 24H241): AirDrop both ways, channel 149, Wi-Fi + Bluetooth fine after sleep.
+    kdir("ForbiddenItlwm-0.7.0-beta.2-Sequoia", "ForbiddenItlwm.kext"),
+    kdir("BTLEAdvFixup-0.9.11-Sequoia", "BTLEAdvFixup.kext"),
     kdir("BrcmPatchRAM-2.7.2-RELEASE", "BlueToolFixup.kext"),
     kdir("IntelBluetooth-v2.4.0", "IntelBTPatcher.kext"),
     kdir("IntelBluetooth-v2.4.0", "IntelBluetoothFirmware.kext"),
@@ -175,11 +180,14 @@ KEXT_ORDER = [
     ("ECEnabler.kext", "Read multi-byte EC fields (battery BAT1)"),
     ("NVMeFix.kext", "NVMe power management"),
     ("IntelMausi.kext", "I219-V Ethernet"),
-    ("AirportItlwm.kext", "AX201 Wi-Fi, native Wi-Fi menu (Sequoia build 2.4.0)", True, "24.0.0", "24.99.99"),
-    ("itlwm.kext", "FALLBACK: enable this + disable AirportItlwm, then use HeliPort", False),
-    ("BlueToolFixup.kext", "Bluetooth stack fix (12+)"),
-    ("IntelBTPatcher.kext", "Intel BT patcher"),
+    ("ForbiddenItlwm.kext", "AX201 Wi-Fi + AirDrop (AWDL), ForbiddenItlwm 0.7.0-beta.2 Sequoia", True, "24.2.0", "24.99.99"),
+    ("AirportItlwm.kext", "FALLBACK without AirDrop: enable this + IntelBTPatcher, disable ForbiddenItlwm + BTLEAdvFixup, remove -btleadv",
+     False, "24.0.0", "24.99.99"),
+    ("itlwm.kext", "FALLBACK: enable this + disable ForbiddenItlwm, then use HeliPort", False),
     ("IntelBluetoothFirmware.kext", "AX201 Bluetooth firmware"),
+    ("BlueToolFixup.kext", "Bluetooth stack fix (12+)"),
+    ("BTLEAdvFixup.kext", "Bluetooth LE advertising for AirDrop; replaces IntelBTPatcher (needs -btleadv)", True, "24.2.0", "24.99.99"),
+    ("IntelBTPatcher.kext", "DISABLED: hooks the same function as BTLEAdvFixup (Lilu panics if both load)", False),
     ("VoodooPS2Controller.kext", "PS/2 keyboard (JIS)"),
     ("VoodooPS2Controller.kext/Contents/PlugIns/VoodooPS2Keyboard.kext", "PS/2 keyboard"),
     ("VoodooI2C.kext/Contents/PlugIns/VoodooGPIO.kext", "GPIO interrupts (INT34BB)"),
@@ -307,7 +315,8 @@ cfg["Misc"]["BlessOverride"] = []
 # NVRAM
 nv = cfg["NVRAM"]["Add"]
 g = nv["7C436110-AB2A-4BBB-A880-FE41995C9F82"]
-g["boot-args"] = "-v keepsyms=1 debug=0x100 -btlfxallowanyaddr"  # -btlfx...: BlueToolFixup, Intel BT on 15.x
+# -btlfx...: BlueToolFixup, Intel BT on 15.x; -btleadv: BTLEAdvFixup (AirDrop). Boot once without -btleadv before a macOS update.
+g["boot-args"] = "-v keepsyms=1 debug=0x100 -btlfxallowanyaddr -btleadv"
 g["csr-active-config"] = d("00000000")
 g["prev-lang:kbd"] = "zh-Hant:16384"
 # Intel Bluetooth on macOS 12+: without these bluetoothd fails "OI_HciIfc_Init_USB -- Initialization

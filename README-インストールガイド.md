@@ -28,7 +28,7 @@
 3. リカバリで **ディスクユーティリティ** を開き、左上の「表示」→「すべてのデバイスを表示」：
    - **デュアルブート**：Crucial の SSD を選択 → パーティション → 「+」でパーティションを追加。フォーマット **APFS**、名前 `Macintosh HD`、先ほど空けた領域を使います。**Windows と EFI のパーティションには触れないでください。**
    - **全体を消去**：Crucial の SSD（最上位）を選択 → 消去 → 名前 `Macintosh HD`、フォーマット APFS、方式 GUID。
-   **Wi-Fi**：リカバリとインストーラ内でも Wi-Fi が使えます（AirportItlwm を OpenCore から注入しています。リカバリ 15.6.1 もインストーラも Darwin 24 なので読み込み範囲内です）。右上のメニューバーに Wi-Fi アイコンが出るので、そのまま接続できます。インストール自体はオフラインですが、完了後の「設定アシスタント」でネットワークを求められたらここで Wi-Fi を選ぶか、「コンピュータをインターネットに接続しない」を選んでスキップできます。
+   **Wi-Fi**：リカバリとインストーラ内でも Wi-Fi が使えます（Wi-Fi ドライバを OpenCore から注入しています。リカバリ 15.6.1 もインストーラも Darwin 24 なので読み込み範囲内です。現在の ForbiddenItlwm のリカバリでの動作は未検証です。Wi-Fi が出ない場合は 3-2 の「バックアップ」に従って AirportItlwm に戻してください）。右上のメニューバーに Wi-Fi アイコンが出るので、そのまま接続できます。インストール自体はオフラインですが、完了後の「設定アシスタント」でネットワークを求められたらここで Wi-Fi を選ぶか、「コンピュータをインターネットに接続しない」を選んでスキップできます。
 4. ディスクユーティリティを閉じ、メニューバーの「ユーティリティ → ターミナル」で次を入力します：
    ```
    sh /Volumes/MACOS15/offline-install.sh
@@ -52,13 +52,20 @@ sudo sh tools/install_internal_efi.sh
    - `Misc → Boot → HideAuxiliary` を `true` に（リカバリなどを隠し、必要なときはスペースキーで表示）
 4. 起動メニューで Windows を選べば Windows が起動します（OpenCore が Windows Boot Manager を自動検出します）。
 
-### 3-2 Wi-Fi
-- **AirportItlwm 2.4.0（Sequoia 版）**を使用しています。OpenIntelWireless/itlwm（commit `7204c69`）からビルドした Sequoia 版で、EFI に同梱済みです。単体のダウンロードは [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) の `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip`（HP x360 830 G6 + AX200 と本機 AX201 で 15.8.3 の動作を確認済み）。ソースコード：<https://github.com/OpenIntelWireless/itlwm>。
+### 3-2 Wi-Fi と AirDrop
+- **AirDrop が使えます（beta）**：EFI は既定で **[ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 0.7.0-beta.2（Sequoia 版）**を使います。AirportItlwm のフォークで、AirDrop に必要な AWDL を追加したものです。あわせて **BTLEAdvFixup 0.9.11** で Intel Bluetooth から AirDrop の LE アドバタイズを出せるようにしています。
+  - 本機で確認済み（AX201、15.8.3 24H241）：iPhone → Mac、Mac → iPhone とも成功、AirDrop チャンネル 149、スリープ復帰後も Wi-Fi・Bluetooth・AirDrop は正常。プロジェクトの説明では Handoff とユニバーサルクリップボードも動作し、Wi-Fi 経由の Sidecar／ユニバーサルコントロールは非対応です。
+  - 設定：`IntelBTPatcher.kext` は必ず無効にします（BTLEAdvFixup と同じ関数をフックするため、両方読み込むとパニックします）。boot-args に `-btleadv`、読み込み順は IntelBluetoothFirmware → BlueToolFixup → BTLEAdvFixup。
+  - AirDrop には Mac が Wi-Fi に接続している必要があります。AirDrop の待ち受け中は通常の Wi-Fi が少し遅くなります。
+  - ⚠️ **macOS をアップデートする前に**：boot-args から `-btleadv` を外して一度起動してからアップデートしてください。そのままだと差分アップデートが失敗することがあります。アップデート後、新しいビルドが ForbiddenItlwm の対応リストにあることを確認してから戻します。
+  - beta のカーネルドライバで、作者はコードの大部分を AI の支援で書いたと明記しています。ドライバは GPL-2.0、BTLEAdvFixup は GPL-3.0 で、ソースは上記リンクの `v0.7.0-beta.2` タグにあります。
+- **AirDrop なしの予備ドライバ**：EFI には（無効の状態で）**AirportItlwm 2.4.0（Sequoia 版）**も残しています。OpenIntelWireless/itlwm（commit `7204c69`）からビルドした Sequoia 版で、EFI に同梱済みです。単体のダウンロードは [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) の `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip`（HP x360 830 G6 + AX200 と本機 AX201 で 15.8.3 の動作を確認済み）。ソースコード：<https://github.com/OpenIntelWireless/itlwm>。
 - macOS **標準の Wi-Fi メニュー**からそのまま接続できます。**HeliPort は不要**で、SIP を無効にする必要も OCLP の root patch も不要です。
 - 設定は上記リポジトリと同じです：`SecureBootModel = Disabled`、AirportItlwm は Darwin 24 限定（MinKernel 24.0.0 / MaxKernel 24.99.99）、Bluetooth 用に boot-args に `-btlfxallowanyaddr`。
 - この AX201 のファームウェア `iwlwifi-QuZ-a0-hr-b0-68` と PCI ID `8086:02F0` はこの kext に含まれているので、インストール段階から Wi-Fi が使えます。
-- **バックアップ**：AirportItlwm が動かない場合は、config.plist で `AirportItlwm.kext` を `Enabled=false`、`itlwm.kext` を `true` にし、`PostInstall/HeliPort.dmg` をインストールして HeliPort のメニューから接続します。
-- **macOS 26 にアップグレードする前に**：この AirportItlwm は 15.x でしか読み込まれません（MaxKernel 24.99.99）。アップグレードすると Wi-Fi が使えなくなるので、先に新しいバージョン対応の kext に替えるか itlwm を使ってください。
+- **バックアップ 1（AirportItlwm に戻す。AirDrop なし）**：config.plist で `ForbiddenItlwm.kext`・`BTLEAdvFixup.kext` を無効、`AirportItlwm.kext`・`IntelBTPatcher.kext` を有効にし、boot-args から `-btleadv` を外します。
+- **バックアップ 2**：AirportItlwm も動かない場合は、`itlwm.kext` を `true`（他の Wi-Fi kext は無効）にし、`PostInstall/HeliPort.dmg` をインストールして HeliPort のメニューから接続します。
+- **macOS 26 にアップグレードする前に**：ForbiddenItlwm と BTLEAdvFixup は Sequoia 版で、15.x でしか読み込まれません（MaxKernel 24.99.99）。アップグレードすると Wi-Fi が使えなくなるので、先に ForbiddenItlwm の Tahoe 版に替えるか itlwm を使ってください。
 - 有線 LAN（I219-V）は挿すだけで使えます。
 
 ### 3-3 HDMI
@@ -126,7 +133,7 @@ LSPCON を有効にしないと、モニターは認識されても画面が真�
   - **Bluetooth がまったく使えない（起動直後から）**：ログに `OI_HciIfc_Init_USB -- Initialization failed` が出て、bluetoothd が約 17 秒ごとに落ちます（システムが定期的に引っかかる原因にもなります）。NVRAM `7C436110…` の `bluetoothExternalDongleFailed = 00` と `bluetoothInternalControllerInfo = 00×14` が不足していたためです（macOS 12 以降の Intel Bluetooth に必要。Dortania の Bluetooth ガイド参照）。config の Add と Delete に追加済みです。
   - 復帰後に Bluetooth が使えない：AX201 の Bluetooth は S3 中に電源が切れ、復帰のたびに USB 上で再接続されます（`HS10 … hardware connection lost`）。macOS 15 ではこのとき bluetoothd が落ち続け、再起動するまで直りません。CircleScroll 1.2 はスリープ直前に Bluetooth をオフにし、通常の復帰から 3 秒後にオンに戻します（メニュー「スリープ中は Bluetooth をオフ」、既定でオン。初回は Bluetooth の許可を求められることがあります）。
   - 復帰後にキーボードが使えない：VoodooPS2Controller の `WakeDelay` を 10 ms から 500 ms に変更し、Panasonic の EC の PS/2 キーボードが戻ってからコントローラを再初期化するようにしました。
-- 非対応：指紋認証（Synaptics。USB マップから除外済み）、Thunderbolt のホットプラグ、AirDrop／Handoff／Sidecar（Intel 製無線の制限。AirportItlwm でも同じ）。
+- 非対応：指紋認証（Synaptics。USB マップから除外済み）、Thunderbolt のホットプラグ、Wi-Fi 経由の Sidecar／ユニバーサルコントロール（AirDrop は 3-2 を参照）。
 - Windows の時刻がずれる場合：Windows で管理者として実行
   `reg add "HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation" /v RealTimeIsUniversal /t REG_DWORD /d 1 /f`
 
@@ -145,6 +152,6 @@ LSPCON を有効にしないと、モニターは認識されても画面が真�
 
 ## EFI の内容
 - **ACPI**：SSDT-PLUG、SSDT-EC-USBX-LAPTOP（本物の EC0 を残す）、SSDT-AWAC-DISABLE、SSDT-PMC、SSDT-PNLF、SSDT-SBUS-MCHC、SSDT-XOSI ＋ `_OSI→XOSI` パッチ、SSDT-S3、SSDT-GPRW ＋ `GPRW→XPRW`、SSDT-ECSLEEP ＋ `_PTS→ZPTS`／`_WAK→ZWAK`
-- **Kexts**：Lilu、VirtualSMC（+Processor/Battery）、WhateverGreen、AppleALC、ECEnabler、NVMeFix、IntelMausi、AirportItlwm 2.4.0（itlwm は無効化してバックアップ）、BlueToolFixup、IntelBTPatcher、IntelBluetoothFirmware、VoodooPS2（キーボードのみ）、VoodooI2C（+GPIO/Services）、VoodooRMI 1.4.3（+VoodooInput/RMII2C、タッチパッドのマルチタッチ）、VoodooI2CHID（バックアップ、マウスモード）、BrightnessKeys、USBMap
+- **Kexts**：Lilu、VirtualSMC（+Processor/Battery）、WhateverGreen、AppleALC、ECEnabler、NVMeFix、IntelMausi、ForbiddenItlwm 0.7.0-beta.2（AirportItlwm 2.4.0・itlwm は無効化してバックアップ）、IntelBluetoothFirmware、BlueToolFixup、BTLEAdvFixup 0.9.11（IntelBTPatcher は無効）、VoodooPS2（キーボードのみ）、VoodooI2C（+GPIO/Services）、VoodooRMI 1.4.3（+VoodooInput/RMII2C、タッチパッドのマルチタッチ）、VoodooI2CHID（バックアップ、マウスモード）、BrightnessKeys、USBMap
 - **USBMap**（Panasonic の ACPI `_UPC` と実機のデバイス位置から作成、計 9 ポート）：HS01/SS01、HS03/SS03、HS04/SS04（USB-A × 3）、HS02（USB-C の USB2）、HS06（カメラ）、HS10（Bluetooth）
 - **iGPU**：platform-id `0900A53E`、device-id `9B3E0000`、stolenmem 19MB、con2 = HDMI（BusID 0x02 + LSPCON）、バックライトレジスタの修正

@@ -35,8 +35,9 @@ OpenCore 1.0.8 · macOS 15.8.3 · SMBIOS `MacBookPro16,2` · [Releases](https://
 | 功能 | 狀態 | 說明 |
 |---|---|---|
 | 內顯加速 | ✅ | Metal 3 |
-| Wi-Fi | ✅ | AirportItlwm 2.4.0，用原生 Wi-Fi 選單連線，Recovery 和安裝程式中就能用 |
-| 藍牙 | ✅ | IntelBluetoothFirmware 2.4.0＋IntelBTPatcher＋BlueToolFixup，以及 NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
+| Wi-Fi | ✅ | [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 0.7.0-beta.2（AirportItlwm 分支），用原生 Wi-Fi 選單連線；AirportItlwm 2.4.0 保留作備援 |
+| AirDrop | ✅ beta | ForbiddenItlwm＋BTLEAdvFixup，雙向實測成功、睡眠喚醒後正常。更新 macOS 前先拿掉 `-btleadv` |
+| 藍牙 | ✅ | IntelBluetoothFirmware 2.4.0＋BlueToolFixup＋BTLEAdvFixup（取代 IntelBTPatcher），以及 NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
 | 有線網路、電池、背光、USB（9 port）、CPU 電源管理 | ✅ | |
 | 音效 | ✅ | AppleALC `layout-id = 13`（喇叭在 node 0x14；layout 3 沒聲音） |
 | 觸控板 | ✅ | VoodooRMI 1.4.3（RMII2C）：多點觸控、輕點點按、雙指捲動 |
@@ -46,7 +47,7 @@ OpenCore 1.0.8 · macOS 15.8.3 · SMBIOS `MacBookPro16,2` · [Releases](https://
 | Panasonic 入睡／喚醒提示音 | 🔧 | SSDT-ECSLEEP，待確認 |
 | HiDPI | ⚠️ | macOS 15 拒絕這片面板的所有 HiDPI 模式，改用 1x 縮放 1440×900（`tools/cgsmodes.m`） |
 | HDMI | ✅ | connector 2 / BusID 0x02 + LSPCON（LS 模式），插上即亮 |
-| 指紋、Thunderbolt 熱插拔、AirDrop／接力、USB-C 影像輸出 | ❌ | 不支援 |
+| 指紋、Thunderbolt 熱插拔、Wi-Fi 隨航／通用控制、USB-C 影像輸出 | ❌ | 不支援 |
 
 ### 安裝
 完整步驟見 **[README-安裝指南.md](README-安裝指南.md)**。大致流程：
@@ -97,8 +98,9 @@ OpenCore で Panasonic Let's note CF-SV9 に macOS 15 Sequoia をインストー
 | 機能 | 状況 | 説明 |
 |---|---|---|
 | 内蔵 GPU のアクセラレーション | ✅ | Metal 3 |
-| Wi-Fi | ✅ | AirportItlwm 2.4.0。標準の Wi-Fi メニューで接続でき、リカバリとインストーラでも使えます |
-| Bluetooth | ✅ | IntelBluetoothFirmware 2.4.0＋IntelBTPatcher＋BlueToolFixup、NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
+| Wi-Fi | ✅ | [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 0.7.0-beta.2（AirportItlwm のフォーク）。標準の Wi-Fi メニューで接続。AirportItlwm 2.4.0 は予備として同梱 |
+| AirDrop | ✅ beta | ForbiddenItlwm＋BTLEAdvFixup。双方向で動作確認、スリープ復帰後も正常。macOS アップデート前に `-btleadv` を外すこと |
+| Bluetooth | ✅ | IntelBluetoothFirmware 2.4.0＋BlueToolFixup＋BTLEAdvFixup（IntelBTPatcher の代わり）、NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
 | 有線 LAN、バッテリー、バックライト、USB（9 ポート）、CPU 電源管理 | ✅ | |
 | サウンド | ✅ | AppleALC `layout-id = 13`（スピーカーは node 0x14。layout 3 では音が出ません） |
 | タッチパッド | ✅ | VoodooRMI 1.4.3（RMII2C）：マルチタッチ、タップでクリック、2 本指スクロール |
@@ -108,7 +110,7 @@ OpenCore で Panasonic Let's note CF-SV9 に macOS 15 Sequoia をインストー
 | Panasonic のスリープ／復帰音 | 🔧 | SSDT-ECSLEEP。確認待ち |
 | HiDPI | ⚠️ | macOS 15 がこのパネルの HiDPI モードをすべて拒否するため、1x スケーリングの 1440×900 を使用（`tools/cgsmodes.m`） |
 | HDMI | ✅ | connector 2 / BusID 0x02 + LSPCON（LS モード）。挿すとすぐ映ります |
-| 指紋認証、Thunderbolt ホットプラグ、AirDrop／Handoff、USB-C 映像出力 | ❌ | 非対応 |
+| 指紋認証、Thunderbolt ホットプラグ、Wi-Fi 経由の Sidecar／ユニバーサルコントロール、USB-C 映像出力 | ❌ | 非対応 |
 
 ### インストール
 詳しい手順は **[README-インストールガイド.md](README-インストールガイド.md)** を参照してください。大まかな流れ：
@@ -159,8 +161,9 @@ macOS 15 Sequoia on the Panasonic Let's note CF-SV9 with OpenCore. The installer
 | Feature | Status | Notes |
 |---|---|---|
 | iGPU acceleration | ✅ | Metal 3 |
-| Wi-Fi | ✅ | AirportItlwm 2.4.0; native Wi-Fi menu; also works in Recovery and the installer |
-| Bluetooth | ✅ | IntelBluetoothFirmware 2.4.0 + IntelBTPatcher + BlueToolFixup, NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
+| Wi-Fi | ✅ | [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 0.7.0-beta.2 (AirportItlwm fork); native Wi-Fi menu; AirportItlwm 2.4.0 kept as a fallback |
+| AirDrop | ✅ beta | ForbiddenItlwm + BTLEAdvFixup; tested both ways, fine after sleep. Remove `-btleadv` before a macOS update |
+| Bluetooth | ✅ | IntelBluetoothFirmware 2.4.0 + BlueToolFixup + BTLEAdvFixup (replaces IntelBTPatcher), NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
 | Ethernet, battery, backlight, USB (9 ports), CPU power management | ✅ | |
 | Audio | ✅ | AppleALC `layout-id = 13` (speaker on node 0x14; layout 3 is silent) |
 | Touchpad | ✅ | VoodooRMI 1.4.3 (RMII2C): multitouch, tap to click, two-finger scrolling |
@@ -170,7 +173,7 @@ macOS 15 Sequoia on the Panasonic Let's note CF-SV9 with OpenCore. The installer
 | Panasonic sleep / wake beep | 🔧 | SSDT-ECSLEEP; not yet confirmed |
 | HiDPI | ⚠️ | macOS 15 rejects every HiDPI mode for this panel; a scaled 1x 1440×900 mode is used instead (`tools/cgsmodes.m`) |
 | HDMI | ✅ | Connector 2 / BusID 0x02 + LSPCON (LS mode); picture appears instantly |
-| Fingerprint, Thunderbolt hot-plug, AirDrop / Handoff, USB-C video out | ❌ | Not supported |
+| Fingerprint, Thunderbolt hot-plug, Sidecar / Universal Control over Wi-Fi, USB-C video out | ❌ | Not supported |
 
 ### Installation
 The full guide is in Traditional Chinese ([README-安裝指南.md](README-安裝指南.md)) and Japanese ([README-インストールガイド.md](README-インストールガイド.md)). In short:
@@ -210,7 +213,7 @@ python -I tools\fetch_recovery.py work\recovery Mac-937A206F2EE63C01 latest
 python -I tools\build_efi.py                 # EFI + config.plist + USBMap
 python -I tools\check_config.py              # structure check against OpenCore Sample.plist
 ```
-Extract `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip` from Releases to `work\AirportItlwm-2.4.0-x360\`.
+Extract `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip` from Releases to `work\AirportItlwm-2.4.0-x360\`. For AirDrop, extract `ForbiddenItlwm-0.7.0-beta.2-Sequoia.zip` and `BTLEAdvFixup-0.9.11-Sequoia.zip` from [ForbiddenItlwm v0.7.0-beta.2](https://github.com/retropineaple/ForbiddenItlwm/releases/tag/v0.7.0-beta.2) to `work\ForbiddenItlwm-0.7.0-beta.2-Sequoia\` and `work\BTLEAdvFixup-0.9.11-Sequoia\`.
 
 ### Credits
-[OpenCore](https://github.com/acidanthera/OpenCorePkg), [Acidanthera](https://github.com/acidanthera) kexts (Lilu, VirtualSMC, WhateverGreen, AppleALC, VoodooPS2, BrcmPatchRAM/BlueToolFixup, …), [OpenIntelWireless](https://github.com/OpenIntelWireless) (itlwm, IntelBluetoothFirmware), [VoodooI2C](https://github.com/VoodooI2C/VoodooI2C), [VoodooRMI](https://github.com/VoodooSMBus/VoodooRMI), [Dortania guides](https://dortania.github.io/).
+[OpenCore](https://github.com/acidanthera/OpenCorePkg), [Acidanthera](https://github.com/acidanthera) kexts (Lilu, VirtualSMC, WhateverGreen, AppleALC, VoodooPS2, BrcmPatchRAM/BlueToolFixup, …), [OpenIntelWireless](https://github.com/OpenIntelWireless) (itlwm, IntelBluetoothFirmware), [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) (AirDrop; GPL-2.0 / BTLEAdvFixup GPL-3.0), [VoodooI2C](https://github.com/VoodooI2C/VoodooI2C), [VoodooRMI](https://github.com/VoodooSMBus/VoodooRMI), [Dortania guides](https://dortania.github.io/).
