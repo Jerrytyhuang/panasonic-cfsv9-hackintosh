@@ -258,7 +258,9 @@ cfg["DeviceProperties"]["Add"] = {
         # detected but black + DPCD read errors -> onboard LSPCON (DP -> HDMI); let WEG drive it
         "enable-lspcon-support": d("01000000"),
         "framebuffer-con2-has-lspcon": d("01000000"),
-        "framebuffer-con2-preferred-lspcon-mode": d("01000000"),
+        # LS mode (DP++ -> HDMI 1.4) instead of PCON: with PCON a 1080p monitor took ~1 min to show a picture
+        # after re-plug, although the Mac finished link training within 1 s
+        "framebuffer-con2-preferred-lspcon-mode": d("00000000"),
         "enable-backlight-registers-fix": d("01000000"),
         "enable-backlight-smoother": d("01000000"),
     },
