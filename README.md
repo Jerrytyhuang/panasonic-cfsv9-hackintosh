@@ -48,7 +48,7 @@ OpenCore 1.0.8 · macOS 15.8.3 · SMBIOS `MacBookPro16,2` · [Releases](https://
 | 觸控板 | ✅ | VoodooRMI 1.4.3（RMII2C）：多點觸控、輕點點按、雙指捲動 |
 | 轉圈捲動 | ✅ | CircleScroll：從外圈畫圈捲動，捲動時游標不動 |
 | 睡眠／喚醒 | ✅ | 合蓋、撥電源開關都會睡，能正常喚醒（SSDT-S3、SSDT-GPRW、CircleScroll） |
-| 喚醒後的鍵盤和藍牙 | 🔧 | 已加入修正（VoodooPS2 `WakeDelay` 500 ms、CircleScroll 睡前關藍牙），待長時間睡眠驗證 |
+| 喚醒後的鍵盤和藍牙 | ✅ | VoodooPS2 `WakeDelay` 500 ms、CircleScroll 睡前關藍牙。睡約 1 小時後喚醒，鍵盤、藍牙、Wi-Fi、AirDrop 都正常（整夜睡眠待驗證） |
 | Panasonic 入睡／喚醒提示音 | 🔧 | SSDT-ECSLEEP，待確認 |
 | HiDPI | ⚠️ | macOS 15 拒絕這片面板的所有 HiDPI 模式，改用 1x 縮放 1440×900（`tools/cgsmodes.m`） |
 | HDMI | ✅ | connector 2 / BusID 0x02 + LSPCON（LS 模式），插上即亮 |
@@ -158,7 +158,7 @@ OpenCore で Panasonic Let's note CF-SV9 に macOS 15 Sequoia をインストー
 | タッチパッド | ✅ | VoodooRMI 1.4.3（RMII2C）：マルチタッチ、タップでクリック、2 本指スクロール |
 | サークルスクロール | ✅ | CircleScroll：外周リングから円を描くとスクロール。スクロール中はカーソルが動きません |
 | スリープ／復帰 | ✅ | 蓋を閉じる、または電源スイッチでスリープし、正常に復帰します（SSDT-S3、SSDT-GPRW、CircleScroll） |
-| 復帰後のキーボードと Bluetooth | 🔧 | 修正済み（VoodooPS2 `WakeDelay` 500 ms、CircleScroll がスリープ前に Bluetooth をオフ）。長時間スリープでの確認待ち |
+| 復帰後のキーボードと Bluetooth | ✅ | VoodooPS2 `WakeDelay` 500 ms、CircleScroll がスリープ前に Bluetooth をオフ。約 1 時間のスリープ後もキーボード・Bluetooth・Wi-Fi・AirDrop は正常（一晩のスリープは未確認） |
 | Panasonic のスリープ／復帰音 | 🔧 | SSDT-ECSLEEP。確認待ち |
 | HiDPI | ⚠️ | macOS 15 がこのパネルの HiDPI モードをすべて拒否するため、1x スケーリングの 1440×900 を使用（`tools/cgsmodes.m`） |
 | HDMI | ✅ | connector 2 / BusID 0x02 + LSPCON（LS モード）。挿すとすぐ映ります |
@@ -268,7 +268,7 @@ macOS 15 Sequoia on the Panasonic Let's note CF-SV9 with OpenCore. The installer
 | Touchpad | ✅ | VoodooRMI 1.4.3 (RMII2C): multitouch, tap to click, two-finger scrolling |
 | Circle scrolling | ✅ | CircleScroll: draw a circle starting on the outer ring to scroll; the cursor stays still while scrolling |
 | Sleep / wake | ✅ | Closing the lid or the power slide switch puts the Mac to sleep; it wakes normally (SSDT-S3, SSDT-GPRW, CircleScroll) |
-| Keyboard and Bluetooth after wake | 🔧 | Fixes applied (VoodooPS2 `WakeDelay` 500 ms, CircleScroll turns Bluetooth off before sleep); waiting to be verified after a long sleep |
+| Keyboard and Bluetooth after wake | ✅ | VoodooPS2 `WakeDelay` 500 ms, CircleScroll turns Bluetooth off before sleep. After about 1 hour of sleep, keyboard, Bluetooth, Wi-Fi and AirDrop all work (overnight sleep not yet tested) |
 | Panasonic sleep / wake beep | 🔧 | SSDT-ECSLEEP; not yet confirmed |
 | HiDPI | ⚠️ | macOS 15 rejects every HiDPI mode for this panel; a scaled 1x 1440×900 mode is used instead (`tools/cgsmodes.m`) |
 | HDMI | ✅ | Connector 2 / BusID 0x02 + LSPCON (LS mode); picture appears instantly |
