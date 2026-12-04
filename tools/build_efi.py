@@ -251,10 +251,14 @@ cfg["DeviceProperties"]["Add"] = {
         "framebuffer-con1-type": d("00080000"),
         "framebuffer-con2-enable": d("01000000"),
         "framebuffer-con2-type": d("00080000"),
-        # BusID sweep for the HDMI port. Already tried, with no hot-plug event: con1 0x05 + con2 0x04
-        # (native) and con2 0x06. Now trying con1 0x01 + con2 0x02.
+        # HDMI is con2 (FB2) on BusID 0x02: the monitor is detected there (EDID read, online).
+        # con1 0x05 / con2 0x04 (native) and con2 0x06 gave no hot-plug event at all.
         "framebuffer-con1-busid": d("01000000"),
         "framebuffer-con2-busid": d("02000000"),
+        # detected but black + DPCD read errors -> onboard LSPCON (DP -> HDMI); let WEG drive it
+        "enable-lspcon-support": d("01000000"),
+        "framebuffer-con2-has-lspcon": d("01000000"),
+        "framebuffer-con2-preferred-lspcon-mode": d("01000000"),
         "enable-backlight-registers-fix": d("01000000"),
         "enable-backlight-smoother": d("01000000"),
     },

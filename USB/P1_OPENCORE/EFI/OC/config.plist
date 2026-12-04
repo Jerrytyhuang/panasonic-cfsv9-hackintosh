@@ -359,6 +359,10 @@
 				<data>
 				AQAAAA==
 				</data>
+				<key>enable-lspcon-support</key>
+				<data>
+				AQAAAA==
+				</data>
 				<key>framebuffer-con1-busid</key>
 				<data>
 				AQAAAA==
@@ -376,6 +380,14 @@
 				AgAAAA==
 				</data>
 				<key>framebuffer-con2-enable</key>
+				<data>
+				AQAAAA==
+				</data>
+				<key>framebuffer-con2-has-lspcon</key>
+				<data>
+				AQAAAA==
+				</data>
+				<key>framebuffer-con2-preferred-lspcon-mode</key>
 				<data>
 				AQAAAA==
 				</data>
