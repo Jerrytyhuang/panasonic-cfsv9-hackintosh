@@ -4,6 +4,8 @@ PlatformInfo -> Generic: SystemSerialNumber, MLB and SystemUUID are emptied and 
 download carries no serial numbers or MAC address. Fill them in with gen_smbios.ps1 (Windows) or
 GenSMBIOS / macserial before using the EFI.
 
+LICENSE, THIRD_PARTY_NOTICES.md and licenses/ are added next to EFI/ in the zip.
+
 Usage:  python3 -I tools/package_efi.py [output-dir]      (default: dist/)
 """
 import os, plistlib, shutil, sys, tempfile, zipfile
@@ -32,8 +34,12 @@ def main():
             plistlib.dump(cfg, f, sort_keys=False)
         if os.path.exists(out):
             os.remove(out)
+        # licenses travel with the binaries (GPL-2.0 / GPL-3.0 / APSL kexts are redistributed in EFI/OC/Kexts)
+        for f in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+            shutil.copy2(os.path.join(REPO, f), tmp)
+        shutil.copytree(os.path.join(REPO, "licenses"), os.path.join(tmp, "licenses"))
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-            for root, _, files in os.walk(dst):
+            for root, _, files in os.walk(tmp):
                 for fn in sorted(files):
                     p = os.path.join(root, fn)
                     z.write(p, os.path.relpath(p, tmp))

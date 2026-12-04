@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026, Jerrytyhuang
+//
 // CircleScroll — circular scrolling for the round touchpad of Panasonic Let's note (CF-SV9).
 //
 // Put one finger on the OUTER RING of the touchpad and move it around the circle:

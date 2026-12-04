@@ -27,16 +27,19 @@ OpenCore 1.0.8 · macOS 15.8.3 · SMBIOS `MacBookPro16,2` · [Releases](https://
 ### 下載（[Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases)）
 | 檔案 | 內容 |
 |---|---|
-| `CF-SV9-OpenCore-1.0.8-EFI.zip` | 完整 EFI（序號與 MAC 已移除） |
+| `CF-SV9-OpenCore-1.0.8-EFI.zip` | 完整 EFI（序號與 MAC 已移除），附授權檔案。**Wi-Fi 驅動已內建**：預設啟用 ForbiddenItlwm 0.7.0-beta.2＋BTLEAdvFixup 0.9.11（有 AirDrop）；AirportItlwm 2.4.0 和 itlwm 2.3.0 也在裡面，預設停用，當作備援 |
 | `CircleScroll-1.2.pkg` | 圓形觸控板轉圈捲動、電源開關睡眠、睡眠時的藍牙處理 |
-| `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip` | Wi-Fi 驅動（AirportItlwm 2.4.0 Sequoia 版＋itlwm 2.3.0 備援） |
+| `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip` | 單獨的 AirportItlwm 2.4.0＋itlwm 2.3.0。EFI zip 裡已經有了，**一般安裝不用下載**；只有重建 EFI 或用在別台電腦時才需要 |
+| `ForbiddenItlwm-v0.7.0-beta.2-source.zip`、`laobamac-itlwm-7204c69-source.zip` | 上面 GPL Wi-Fi 驅動的原始碼 |
+
+**切換 Wi-Fi 驅動**（例如 AirDrop 出問題，想改回 AirportItlwm）：在 `EFI/OC/config.plist` 的 `Kernel → Add` 停用 `ForbiddenItlwm.kext`、`BTLEAdvFixup.kext`，啟用 `AirportItlwm.kext`、`IntelBTPatcher.kext`，並從 boot-args 拿掉 `-btleadv`。詳見[安裝指南](README-安裝指南.md) 3-2。
 
 ### 狀態
 | 功能 | 狀態 | 說明 |
 |---|---|---|
 | 內顯加速 | ✅ | Metal 3 |
 | Wi-Fi | ✅ | [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 0.7.0-beta.2（AirportItlwm 分支），用原生 Wi-Fi 選單連線；AirportItlwm 2.4.0 保留作備援 |
-| AirDrop | ✅ beta | ForbiddenItlwm＋BTLEAdvFixup，雙向實測成功、睡眠喚醒後正常。更新 macOS 前先拿掉 `-btleadv` |
+| AirDrop | ✅ beta | ForbiddenItlwm＋BTLEAdvFixup，雙向實測成功、睡眠喚醒後正常。更新 macOS 前先拿掉 `-btleadv`（見[更新 macOS](#更新-macos)） |
 | 共用剪貼板 | ✅ | iPhone ↔ Mac 雙向複製貼上實測可用 |
 | AirPods 自動切換裝置 | ✅ | AirPods Pro 設定、iPhone ↔ Mac 自動切換、來電時切到 iPhone、通話結束後回到 Mac 繼續播放，都實測可用 |
 | 藍牙 | ✅ | IntelBluetoothFirmware 2.4.0＋BlueToolFixup＋BTLEAdvFixup（取代 IntelBTPatcher），以及 NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
@@ -57,7 +60,12 @@ OpenCore 1.0.8 · macOS 15.8.3 · SMBIOS `MacBookPro16,2` · [Releases](https://
 1. 在 Windows 執行 `gen_smbios.ps1` 產生序號，再以系統管理員身分執行 `make_usb.ps1` 製作 USB。
 2. BIOS（F2）關閉 Secure Boot。
 3. 從 USB 開機，進入 Recovery，用磁碟工具程式建立 APFS 分割區，再執行 `sh /Volumes/MACOS15/offline-install.sh`。
-4. 安裝完成後執行 `sudo sh tools/install_internal_efi.sh`，把 EFI 寫進內建硬碟。這個腳本會先備份原本的 EFI，並沿用內建 EFI 原有的序號。
+4. 安裝完成、進到桌面後，**USB 先不要拔**，打開終端機執行：
+   ```
+   sudo sh /Volumes/MACOS15/install_internal_efi.sh
+   ```
+   這會把 USB 上的 EFI（`OPENCORE` 分割區）寫進內建硬碟，之後不插 USB 也能開機。腳本會先把整個內建 EFI 分割區備份到 `~/EFI-backup-<時間>/`，有 Windows 時保留 `EFI/Microsoft`。
+   - **序號**：第一次安裝時，內建 EFI 裡只有 Windows Boot Manager，沒有序號可以沿用，所以會直接用 USB config.plist 裡的序號（步驟 1 由 `gen_smbios.ps1` 填入）。之後用本 repo 的公開版 EFI 更新（`sudo sh tools/install_internal_efi.sh`，序號是空的）時，才會沿用內建 EFI 原有的序號、MLB、UUID、ROM。兩邊都沒有序號時，腳本會停止，不會寫入。
 
 ### CircleScroll（轉圈捲動）
 選單列小工具，圖示為 `◎`：
@@ -66,7 +74,40 @@ OpenCore 1.0.8 · macOS 15.8.3 · SMBIOS `MacBookPro16,2` · [Releases](https://
 - 睡眠前關閉藍牙、喚醒後再打開。
 - 選單可調靈敏度、外圈寬度、反向，並設定登入時自動啟動。選單語言跟隨系統（繁中、日文、英文）。
 
-安裝方式：下載 `CircleScroll-1.2.pkg`，在檔案上按右鍵 →「打開」，再到「系統設定 → 隱私權與安全性 → 輔助使用」打開 CircleScroll。原始碼在 `USB/P2_MACOS15/PostInstall/CircleScroll/`，執行 `build.sh` 可自行編譯，執行 `package.sh` 可產生安裝包。
+安裝方式（安裝包沒有 Apple 開發者簽章；macOS 15 已經不能用「右鍵 → 打開」略過 Gatekeeper）：
+1. 下載 `CircleScroll-1.2.pkg`，點兩下。出現「無法打開」的警告時按「完成」。
+2. 打開「系統設定 → 隱私權與安全性」，捲到最下面的「安全性」，按「CircleScroll-1.2.pkg 已被阻擋…」旁邊的「**強制打開**」，輸入密碼。這個按鈕只在被擋下後約一小時內出現。
+3. 確認視窗再按一次「強制打開」，照安裝程式完成安裝。
+4. 到「系統設定 → 隱私權與安全性 → 輔助使用」打開 CircleScroll。
+
+也可以在終端機先執行 `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.2.pkg`，之後點兩下就能直接安裝。原始碼在 `USB/P2_MACOS15/PostInstall/CircleScroll/`，執行 `build.sh` 可自行編譯，執行 `package.sh` 可產生安裝包。
+
+### 更新 macOS
+這套 Wi-Fi／藍牙驅動只支援 macOS 15（Darwin 24）。更新沒處理好，Wi-Fi 和藍牙可能一起失效；如果你當初是離線安裝、手邊沒有有線網路，會很難救回來。
+
+**先關掉自動更新**：「系統設定 → 一般 → 軟體更新」，按「自動更新」旁的 ⓘ，關閉「有可用更新時下載新的更新項目」和「安裝 macOS 更新項目」。「安裝安全性回應和系統檔案」可以保持開啟。軟體更新出現「升級到 macOS Tahoe」時**不要按**。
+
+**15.x 小版本更新**：
+1. 到 [ForbiddenItlwm Releases](https://github.com/retropineaple/ForbiddenItlwm/releases) 確認新的 macOS 版本已被支援；有新的 Sequoia 版就先換上。
+2. 拿掉 `-btleadv`，重新開機一次：
+   ```
+   sudo sh tools/btleadv.sh off          # 或 USB 上的 /Volumes/MACOS15/btleadv.sh
+   ```
+3. 準備好退路：救援 USB（裝著能開機的 EFI），以及有線網路（內建 I219-V 或 USB-C 網卡）。然後從「軟體更新」安裝。
+4. 更新完確認 Wi-Fi、藍牙都正常，`kmutil showloaded --list-only | grep -iE 'itlwm|btleadv'` 應該列出 ForbiddenItlwm 和 BTLEAdvFixup。再執行 `sudo sh tools/btleadv.sh on`，重新開機後恢復 AirDrop。
+
+**升級到 macOS 26 Tahoe**：目前的 ForbiddenItlwm、BTLEAdvFixup、AirportItlwm 都限定 Darwin 24（MaxKernel 24.99.99），升級後不會載入，**一定沒有 Wi-Fi，藍牙也可能失效**；有線網路通常還能用。要升級得先換成這些驅動的 Tahoe 版並調整 MaxKernel，本專案還沒測試過。
+
+### 和 Windows 雙系統
+- **可以雙開機**。分割方式見[安裝指南](README-安裝指南.md)第 0、2 步；`install_internal_efi.sh` 會保留 `EFI/Microsoft`，也不會覆蓋 Windows 的 `EFI/BOOT`。
+- **從 BIOS 開 Windows，不要從 OpenCore 選單開**。OpenCore 會把 Mac 的 SMBIOS（`MacBookPro16,2`）和這台的 ACPI 補丁（S3 睡眠、EC、GPRW）套用到它啟動的每個系統，從 OpenCore 開的 Windows 也會受影響，睡眠、裝置和授權認證都可能出問題。要進 Windows：開機時按 F2 → Exit → Boot Override → **Windows Boot Manager**。
+- **BitLocker**：很多 Let's note 是公司機或二手法人機，預設開著 BitLocker。關閉 Secure Boot（安裝必做）、改開機順序、從 OpenCore 開 Windows，都會改變 TPM 的量測值，下次進 Windows 時跳出修復金鑰畫面。動手前在 Windows 用系統管理員：
+  1. `manage-bde -status`：確認 C: 有沒有加密。
+  2. `manage-bde -protectors -get C:`：記下 48 位數的修復密碼，存到這台電腦以外的地方（用 Microsoft 帳戶的話也可以在 <https://aka.ms/myrecoverykey> 查）。
+  3. `manage-bde -protectors -disable C: -RebootCount 0`：暫停保護到手動恢復為止。全部裝好、之後固定從 BIOS 開 Windows，再進 Windows 執行 `manage-bde -protectors -enable C:` 恢復。
+  4. **公司管理的電腦**：修復金鑰在公司 IT（Active Directory／Entra ID／Intune）手上，關閉 Secure Boot 也可能違反公司規定。拿不到金鑰就不要動。
+- Windows 大型更新後如果直接進 Windows、不再出現 OpenCore：按 F2 把 OpenCore 調回開機順序第一。
+- 兩邊時間差 8 小時：見安裝指南 3-6。
 
 ### 重要修正紀錄
 - **睡眠**：BIOS 只支援 Modern Standby（S0ix），沒有 `_S3_`。SSDT-S3 補上 S3；SSDT-GPRW 搭配 `GPRW→XPRW` 補丁，防止 GPE 0x6D 讓電腦立刻醒來；SSDT-ECSLEEP 搭配 `_PTS/_WAK` 改名，比照 Windows 寫入 EC54。
@@ -78,9 +119,12 @@ OpenCore 1.0.8 · macOS 15.8.3 · SMBIOS `MacBookPro16,2` · [Releases](https://
 | 路徑 | 內容 |
 |---|---|
 | `USB/P1_OPENCORE/EFI` | OpenCore EFI |
-| `USB/P2_MACOS15` | 離線安裝腳本、PostInstall（CircleScroll、hidpi.sh、HeliPort）、指南 |
-| `tools/` | 建置與下載腳本、SSDT 產生器、`install_internal_efi.sh`、`package_efi.py`、`cgsmodes.m` |
+| `USB/P2_MACOS15` | 離線安裝腳本、`install_internal_efi.sh`、`btleadv.sh`、PostInstall（CircleScroll、hidpi.sh、HeliPort）、指南 |
+| `tools/` | 建置與下載腳本、SSDT 產生器、`install_internal_efi.sh`、`btleadv.sh`、`package_efi.py`、`cgsmodes.m` |
 | `gen_smbios.ps1` / `make_usb.ps1` | Windows：產生序號／製作 USB |
+
+### 授權
+本專案自己寫的部分（腳本、SSDT 產生器、USBMap、CircleScroll）以 [BSD-3-Clause](LICENSE) 授權。EFI 裡的第三方 kext 維持各自的授權（BSD-3-Clause、GPL-2.0、GPL-3.0、APSL-2.0 等）；元件清單、原始碼連結和授權全文見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 與 [`licenses/`](licenses/)。Releases 的 zip 也附上這些檔案，GPL Wi-Fi 驅動的原始碼封存檔也附在 Releases。
 
 ---
 
@@ -93,16 +137,19 @@ OpenCore で Panasonic Let's note CF-SV9 に macOS 15 Sequoia をインストー
 ### ダウンロード（[Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases)）
 | ファイル | 内容 |
 |---|---|
-| `CF-SV9-OpenCore-1.0.8-EFI.zip` | EFI 一式（シリアル・MAC は削除済み） |
+| `CF-SV9-OpenCore-1.0.8-EFI.zip` | EFI 一式（シリアル・MAC は削除済み）、ライセンスファイル付き。**Wi-Fi ドライバ同梱**：既定で ForbiddenItlwm 0.7.0-beta.2＋BTLEAdvFixup 0.9.11（AirDrop 対応）が有効。AirportItlwm 2.4.0 と itlwm 2.3.0 も予備として入っています（既定は無効） |
 | `CircleScroll-1.2.pkg` | 円形タッチパッドのサークルスクロール、電源スイッチでスリープ、スリープ時の Bluetooth 処理 |
-| `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip` | Wi-Fi ドライバ（AirportItlwm 2.4.0 Sequoia 版＋バックアップ用 itlwm 2.3.0） |
+| `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip` | AirportItlwm 2.4.0＋itlwm 2.3.0 の単体版。EFI の zip に同梱済みなので、**通常のインストールでは不要**です。EFI を作り直すときや他の機種で使うときだけ必要です |
+| `ForbiddenItlwm-v0.7.0-beta.2-source.zip`、`laobamac-itlwm-7204c69-source.zip` | 上記 GPL Wi-Fi ドライバのソースコード |
+
+**Wi-Fi ドライバの切り替え**（AirDrop に問題があり AirportItlwm に戻したい場合など）：`EFI/OC/config.plist` の `Kernel → Add` で `ForbiddenItlwm.kext`・`BTLEAdvFixup.kext` を無効、`AirportItlwm.kext`・`IntelBTPatcher.kext` を有効にし、boot-args から `-btleadv` を外します。詳しくは[インストールガイド](README-インストールガイド.md)の 3-2 を参照してください。
 
 ### 動作状況
 | 機能 | 状況 | 説明 |
 |---|---|---|
 | 内蔵 GPU のアクセラレーション | ✅ | Metal 3 |
 | Wi-Fi | ✅ | [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 0.7.0-beta.2（AirportItlwm のフォーク）。標準の Wi-Fi メニューで接続。AirportItlwm 2.4.0 は予備として同梱 |
-| AirDrop | ✅ beta | ForbiddenItlwm＋BTLEAdvFixup。双方向で動作確認、スリープ復帰後も正常。macOS アップデート前に `-btleadv` を外すこと |
+| AirDrop | ✅ beta | ForbiddenItlwm＋BTLEAdvFixup。双方向で動作確認、スリープ復帰後も正常。macOS アップデート前に `-btleadv` を外すこと（[macOS のアップデート](#macos-のアップデート)を参照） |
 | ユニバーサルクリップボード | ✅ | iPhone ↔ Mac の双方向コピー＆ペーストを確認済み |
 | AirPods の自動切り替え | ✅ | AirPods Pro の設定、iPhone ↔ Mac の自動切り替え、着信時の iPhone への切り替え、通話後の Mac での再生再開を確認済み |
 | Bluetooth | ✅ | IntelBluetoothFirmware 2.4.0＋BlueToolFixup＋BTLEAdvFixup（IntelBTPatcher の代わり）、NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
@@ -123,7 +170,12 @@ OpenCore で Panasonic Let's note CF-SV9 に macOS 15 Sequoia をインストー
 1. Windows で `gen_smbios.ps1` を実行してシリアルを生成し、管理者として `make_usb.ps1` を実行して USB を作成します。
 2. BIOS（F2）で Secure Boot を無効にします。
 3. USB から起動してリカバリに入り、ディスクユーティリティで APFS パーティションを作成してから `sh /Volumes/MACOS15/offline-install.sh` を実行します。
-4. インストール後、`sudo sh tools/install_internal_efi.sh` で EFI を内蔵 SSD に書き込みます。このスクリプトは元の EFI を先にバックアップし、内蔵 EFI にあるシリアル番号を引き継ぎます。
+4. インストールが終わってデスクトップが表示されたら、**USB は挿したまま**ターミナルで次を実行します：
+   ```
+   sudo sh /Volumes/MACOS15/install_internal_efi.sh
+   ```
+   USB の EFI（`OPENCORE` パーティション）を内蔵 SSD に書き込み、USB なしで起動できるようにします。スクリプトはまず内蔵 EFI パーティション全体を `~/EFI-backup-<日時>/` にバックアップし、Windows がある場合は `EFI/Microsoft` を残します。
+   - **シリアル番号**：初回インストールでは内蔵 EFI に Windows Boot Manager しかなく、引き継ぐシリアルがないため、USB の config.plist にあるシリアル（手順 1 で `gen_smbios.ps1` が入力したもの）をそのまま使います。のちにこのリポジトリの公開版 EFI（シリアルは空）で更新するとき（`sudo sh tools/install_internal_efi.sh`）だけ、内蔵 EFI のシリアル・MLB・UUID・ROM を引き継ぎます。どちらにもシリアルがない場合、スクリプトは何も書き込まずに停止します。
 
 ### CircleScroll（サークルスクロール）
 メニューバーに `◎` が表示される常駐アプリです：
@@ -132,7 +184,40 @@ OpenCore で Panasonic Let's note CF-SV9 に macOS 15 Sequoia をインストー
 - スリープ前に Bluetooth をオフにし、復帰後にオンに戻します。
 - メニューで感度・リングの幅・逆方向・ログイン時に起動を設定できます。メニューの言語はシステムに従います（日本語・中国語・英語）。
 
-インストール方法：`CircleScroll-1.2.pkg` をダウンロードし、ファイルを右クリック →「開く」を選びます。そのあと「システム設定 → プライバシーとセキュリティ → アクセシビリティ」で CircleScroll をオンにしてください。ソースコードは `USB/P2_MACOS15/PostInstall/CircleScroll/` にあり、`build.sh` で自分でビルド、`package.sh` でインストーラを作成できます。
+インストール方法（インストーラには Apple の開発者署名がありません。macOS 15 では「右クリック →開く」で Gatekeeper を回避できなくなりました）：
+1. `CircleScroll-1.2.pkg` をダウンロードしてダブルクリックします。「開けません」という警告が出たら「完了」を押します。
+2. 「システム設定 → プライバシーとセキュリティ」を開き、いちばん下の「セキュリティ」で「“CircleScroll-1.2.pkg”は…ブロックされました」の横の「**このまま開く**」を押し、パスワードを入力します。このボタンはブロックされてから約 1 時間だけ表示されます。
+3. 確認ダイアログでもう一度「このまま開く」を押し、インストーラの指示に従います。
+4. 「システム設定 → プライバシーとセキュリティ → アクセシビリティ」で CircleScroll をオンにします。
+
+ターミナルで先に `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.2.pkg` を実行しておけば、ダブルクリックでそのままインストールできます。ソースコードは `USB/P2_MACOS15/PostInstall/CircleScroll/` にあり、`build.sh` で自分でビルド、`package.sh` でインストーラを作成できます。
+
+### macOS のアップデート
+この Wi-Fi／Bluetooth ドライバは macOS 15（Darwin 24）専用です。アップデートの手順を誤ると Wi-Fi と Bluetooth が両方使えなくなることがあり、オフラインでインストールして有線 LAN もない場合は復旧が難しくなります。
+
+**まず自動アップデートをオフに**：「システム設定 → 一般 → ソフトウェアアップデート」で「自動アップデート」の ⓘ を押し、「アップデートが利用可能な場合はダウンロード」と「macOS アップデートをインストール」をオフにします。「セキュリティ対応とシステムファイルをインストール」はオンのままでかまいません。「macOS Tahoe にアップグレード」が表示されても**押さないでください**。
+
+**15.x のマイナーアップデート**：
+1. [ForbiddenItlwm の Releases](https://github.com/retropineaple/ForbiddenItlwm/releases) で新しい macOS バージョンに対応しているか確認します。新しい Sequoia 版があれば先に入れ替えます。
+2. `-btleadv` を外して一度再起動します：
+   ```
+   sudo sh tools/btleadv.sh off          # または USB の /Volumes/MACOS15/btleadv.sh
+   ```
+3. 万一に備えて、起動できる EFI の入ったレスキュー USB と有線 LAN（内蔵 I219-V か USB-C の LAN アダプタ）を用意してから、「ソフトウェアアップデート」でインストールします。
+4. アップデート後、Wi-Fi と Bluetooth が動くことを確認します。`kmutil showloaded --list-only | grep -iE 'itlwm|btleadv'` で ForbiddenItlwm と BTLEAdvFixup が表示されるはずです。確認できたら `sudo sh tools/btleadv.sh on` を実行し、再起動すると AirDrop が戻ります。
+
+**macOS 26 Tahoe へのアップグレード**：現在の ForbiddenItlwm・BTLEAdvFixup・AirportItlwm はどれも Darwin 24 限定（MaxKernel 24.99.99）で、アップグレード後は読み込まれません。**Wi-Fi は確実に使えなくなり、Bluetooth も使えなくなる可能性があります**（有線 LAN はたいてい使えます）。アップグレードするには先にこれらのドライバの Tahoe 版に入れ替えて MaxKernel を調整する必要があり、このプロジェクトではまだ試していません。
+
+### Windows とのデュアルブート
+- **デュアルブートできます**。パーティションの作り方は[インストールガイド](README-インストールガイド.md)の手順 0・2 を参照してください。`install_internal_efi.sh` は `EFI/Microsoft` を残し、Windows の `EFI/BOOT` も上書きしません。
+- **Windows は OpenCore のメニューからではなく BIOS から起動してください**。OpenCore は Mac の SMBIOS（`MacBookPro16,2`）とこの機種の ACPI パッチ（S3 スリープ、EC、GPRW）を、起動するすべての OS に適用します。OpenCore 経由で起動した Windows も影響を受け、スリープ・デバイス・ライセンス認証に問題が出ることがあります。Windows を起動するには、電源投入時に F2 → Exit → Boot Override → **Windows Boot Manager** を選びます。
+- **BitLocker**：Let's note は会社のパソコンや法人向け中古品が多く、BitLocker が有効になっていることがよくあります。Secure Boot の無効化（インストールに必須）、起動順の変更、OpenCore からの Windows 起動は、いずれも TPM の測定値を変えるため、次に Windows を起動したときに回復キーの入力画面が出ます。作業前に Windows で管理者として：
+  1. `manage-bde -status`：C: が暗号化されているか確認します。
+  2. `manage-bde -protectors -get C:`：48 桁の回復パスワードを控え、このパソコン以外の場所に保存します（Microsoft アカウントを使っている場合は <https://aka.ms/myrecoverykey> でも確認できます）。
+  3. `manage-bde -protectors -disable C: -RebootCount 0`：手動で再開するまで保護を一時停止します。インストールが終わり、Windows を BIOS から起動する運用に決めたら、Windows で `manage-bde -protectors -enable C:` を実行して再開します。
+  4. **会社が管理するパソコン**：回復キーは会社の IT 部門（Active Directory／Entra ID／Intune）が持っており、Secure Boot の無効化が社内規定に反することもあります。回復キーを入手できない場合は作業しないでください。
+- Windows の大型アップデート後に OpenCore が出ず Windows が直接起動するようになったら、F2 で OpenCore を起動順の先頭に戻します。
+- 時計が 8 時間ずれる場合：インストールガイドの 3-6 を参照してください。
 
 ### 主な修正内容
 - **スリープ**：BIOS は Modern Standby（S0ix）のみで、`_S3_` がありません。SSDT-S3 で S3 を追加しました。SSDT-GPRW と `GPRW→XPRW` パッチで、GPE 0x6D によってすぐ復帰してしまうのを防ぎます。SSDT-ECSLEEP と `_PTS/_WAK` のリネームで、Windows と同じように EC54 に書き込みます。
@@ -144,9 +229,12 @@ OpenCore で Panasonic Let's note CF-SV9 に macOS 15 Sequoia をインストー
 | パス | 内容 |
 |---|---|
 | `USB/P1_OPENCORE/EFI` | OpenCore EFI |
-| `USB/P2_MACOS15` | オフラインインストールスクリプト、PostInstall（CircleScroll、hidpi.sh、HeliPort）、ガイド |
-| `tools/` | ビルド・ダウンロード用スクリプト、SSDT ジェネレータ、`install_internal_efi.sh`、`package_efi.py`、`cgsmodes.m` |
+| `USB/P2_MACOS15` | オフラインインストールスクリプト、`install_internal_efi.sh`、`btleadv.sh`、PostInstall（CircleScroll、hidpi.sh、HeliPort）、ガイド |
+| `tools/` | ビルド・ダウンロード用スクリプト、SSDT ジェネレータ、`install_internal_efi.sh`、`btleadv.sh`、`package_efi.py`、`cgsmodes.m` |
 | `gen_smbios.ps1` / `make_usb.ps1` | Windows：シリアル生成／USB 作成 |
+
+### ライセンス
+このプロジェクト独自の部分（スクリプト、SSDT ジェネレータ、USBMap、CircleScroll）は [BSD-3-Clause](LICENSE) です。EFI に含まれるサードパーティ製 kext はそれぞれ元のライセンス（BSD-3-Clause、GPL-2.0、GPL-3.0、APSL-2.0 など）に従います。一覧・ソースコードへのリンク・ライセンス全文は [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) と [`licenses/`](licenses/) にあります。Releases の zip にもこれらのファイルを同梱し、GPL の Wi-Fi ドライバのソースコードも Releases に添付しています。
 
 ---
 
@@ -159,16 +247,19 @@ macOS 15 Sequoia on the Panasonic Let's note CF-SV9 with OpenCore. The installer
 ### Downloads ([Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases))
 | File | Contents |
 |---|---|
-| `CF-SV9-OpenCore-1.0.8-EFI.zip` | Complete EFI (serial numbers and MAC address removed) |
+| `CF-SV9-OpenCore-1.0.8-EFI.zip` | Complete EFI (serial numbers and MAC address removed), with license files. **The Wi-Fi driver is included**: ForbiddenItlwm 0.7.0-beta.2 + BTLEAdvFixup 0.9.11 (AirDrop) are enabled by default; AirportItlwm 2.4.0 and itlwm 2.3.0 are also included, disabled, as fallbacks |
 | `CircleScroll-1.2.pkg` | Circle scrolling for the round touchpad, power-switch sleep, Bluetooth handling during sleep |
-| `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip` | Wi-Fi driver (AirportItlwm 2.4.0 Sequoia build + itlwm 2.3.0 fallback) |
+| `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip` | AirportItlwm 2.4.0 + itlwm 2.3.0 on their own. The EFI zip already contains them, so **a normal install does not need this**; it is only for rebuilding the EFI or using the drivers on another machine |
+| `ForbiddenItlwm-v0.7.0-beta.2-source.zip`, `laobamac-itlwm-7204c69-source.zip` | Source code of the GPL Wi-Fi drivers above |
+
+**Switching the Wi-Fi driver** (for example back to AirportItlwm if AirDrop causes problems): in `EFI/OC/config.plist` under `Kernel → Add`, disable `ForbiddenItlwm.kext` and `BTLEAdvFixup.kext`, enable `AirportItlwm.kext` and `IntelBTPatcher.kext`, and remove `-btleadv` from boot-args. Section 3-2 of the guide has the details.
 
 ### Status
 | Feature | Status | Notes |
 |---|---|---|
 | iGPU acceleration | ✅ | Metal 3 |
 | Wi-Fi | ✅ | [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 0.7.0-beta.2 (AirportItlwm fork); native Wi-Fi menu; AirportItlwm 2.4.0 kept as a fallback |
-| AirDrop | ✅ beta | ForbiddenItlwm + BTLEAdvFixup; tested both ways, fine after sleep. Remove `-btleadv` before a macOS update |
+| AirDrop | ✅ beta | ForbiddenItlwm + BTLEAdvFixup; tested both ways, fine after sleep. Remove `-btleadv` before a macOS update (see [Updating macOS](#updating-macos)) |
 | Universal Clipboard | ✅ | Copy and paste between iPhone and Mac, both ways, tested |
 | AirPods automatic switching | ✅ | AirPods Pro settings, iPhone ↔ Mac automatic switching, switching to the iPhone for a call and resuming playback on the Mac afterwards: all tested |
 | Bluetooth | ✅ | IntelBluetoothFirmware 2.4.0 + BlueToolFixup + BTLEAdvFixup (replaces IntelBTPatcher), NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
@@ -189,7 +280,12 @@ The full guide is in Traditional Chinese ([README-安裝指南.md](README-安裝
 1. On Windows, run `gen_smbios.ps1` to generate a serial, then run `make_usb.ps1` as Administrator to make the USB.
 2. In the BIOS (F2), disable Secure Boot.
 3. Boot from the USB into Recovery, create an APFS partition in Disk Utility, then run `sh /Volumes/MACOS15/offline-install.sh`.
-4. After installation, run `sudo sh tools/install_internal_efi.sh` to install the EFI on the internal SSD. The script backs up the existing EFI first and keeps the serial number from the internal EFI.
+4. When the installation is finished and the desktop appears, **leave the USB plugged in** and run this in Terminal:
+   ```
+   sudo sh /Volumes/MACOS15/install_internal_efi.sh
+   ```
+   It writes the USB's EFI (the `OPENCORE` partition) to the internal SSD, so the Mac boots without the USB. The script first backs up the whole internal EFI partition to `~/EFI-backup-<time>/`, and keeps `EFI/Microsoft` if Windows is installed.
+   - **Serial number**: on a first install the internal EFI holds only Windows Boot Manager, so there is no serial to keep; the script uses the serial in the USB's config.plist (filled in by `gen_smbios.ps1` in step 1). Only later, when you update from this repo's public EFI (empty serial) with `sudo sh tools/install_internal_efi.sh`, does it carry over the serial, MLB, UUID and ROM from the internal EFI. If neither has a serial, the script stops without writing anything.
 
 ### CircleScroll (circle scrolling)
 A menu bar app with the icon `◎`:
@@ -198,7 +294,40 @@ A menu bar app with the icon `◎`:
 - Bluetooth is turned off before sleep and back on after wake.
 - The menu sets sensitivity, ring width, reverse direction and launch at login. Its language follows the system (English, Japanese, Traditional Chinese).
 
-To install: download `CircleScroll-1.2.pkg`, right-click the file and choose **Open**, then turn on CircleScroll in **System Settings → Privacy & Security → Accessibility**. The source is in `USB/P2_MACOS15/PostInstall/CircleScroll/`; `build.sh` builds it and `package.sh` makes the installer.
+To install (the package has no Apple Developer signature, and macOS 15 no longer lets you bypass Gatekeeper with right-click → Open):
+1. Download `CircleScroll-1.2.pkg` and double-click it. When the "Not Opened" warning appears, click **Done**.
+2. Open **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to the message that CircleScroll-1.2.pkg was blocked. Enter your password. The button only appears for about an hour after the block.
+3. Click **Open Anyway** again in the confirmation dialog and follow the installer.
+4. Turn on CircleScroll in **System Settings → Privacy & Security → Accessibility**.
+
+Alternatively, run `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.2.pkg` in Terminal first; the package then opens with a double-click. The source is in `USB/P2_MACOS15/PostInstall/CircleScroll/`; `build.sh` builds it and `package.sh` makes the installer.
+
+### Updating macOS
+These Wi-Fi and Bluetooth drivers support only macOS 15 (Darwin 24). A badly handled update can break Wi-Fi and Bluetooth together, which is hard to recover from if you installed offline and have no wired network.
+
+**Turn off automatic updates first**: in **System Settings → General → Software Update**, click ⓘ next to **Automatic updates** and turn off **Download new updates when available** and **Install macOS updates**. **Install Security Responses and system files** can stay on. Do **not** click **Upgrade to macOS Tahoe** when Software Update offers it.
+
+**Minor 15.x updates**:
+1. Check [ForbiddenItlwm Releases](https://github.com/retropineaple/ForbiddenItlwm/releases) that the new macOS version is supported; if there is a newer Sequoia build, install it first.
+2. Remove `-btleadv` and restart once:
+   ```
+   sudo sh tools/btleadv.sh off          # or /Volumes/MACOS15/btleadv.sh on the USB
+   ```
+3. Have a way back ready: a rescue USB with a working EFI, and a wired network (the built-in I219-V or a USB-C adapter). Then install the update from Software Update.
+4. After the update, check that Wi-Fi and Bluetooth work; `kmutil showloaded --list-only | grep -iE 'itlwm|btleadv'` should list ForbiddenItlwm and BTLEAdvFixup. Then run `sudo sh tools/btleadv.sh on` and restart to get AirDrop back.
+
+**Upgrading to macOS 26 Tahoe**: the current ForbiddenItlwm, BTLEAdvFixup and AirportItlwm are limited to Darwin 24 (MaxKernel 24.99.99) and will not load after the upgrade. **Wi-Fi will certainly stop working, and Bluetooth may too**; wired networking usually still works. Upgrading needs the Tahoe builds of these drivers and adjusted MaxKernel values first, which this project has not tested.
+
+### Dual boot with Windows
+- **Dual boot works.** Steps 0 and 2 of the guide cover partitioning. `install_internal_efi.sh` keeps `EFI/Microsoft` and does not overwrite Windows' `EFI/BOOT`.
+- **Start Windows from the BIOS, not from the OpenCore menu.** OpenCore applies the Mac SMBIOS (`MacBookPro16,2`) and this machine's ACPI patches (S3 sleep, EC, GPRW) to every OS it boots, so Windows started from OpenCore is affected too: sleep, devices and Windows activation can all misbehave. To start Windows, press F2 at power-on → Exit → Boot Override → **Windows Boot Manager**.
+- **BitLocker**: many Let's notes are company or ex-corporate machines with BitLocker turned on. Disabling Secure Boot (required for the install), changing the boot order, or starting Windows from OpenCore all change the TPM measurements, and the next Windows boot asks for the recovery key. Before you start, in Windows as Administrator:
+  1. `manage-bde -status`: check whether C: is encrypted.
+  2. `manage-bde -protectors -get C:`: note the 48-digit recovery password and keep it somewhere other than this computer (with a Microsoft account it is also at <https://aka.ms/myrecoverykey>).
+  3. `manage-bde -protectors -disable C: -RebootCount 0`: suspend protection until you resume it. Once everything is installed and you always start Windows from the BIOS, run `manage-bde -protectors -enable C:` in Windows to resume.
+  4. **Company-managed machines**: the recovery key is held by your IT department (Active Directory / Entra ID / Intune), and disabling Secure Boot may break company policy. Do not proceed without the key.
+- If a big Windows update makes the machine boot straight into Windows without OpenCore, press F2 and move OpenCore back to the top of the boot order.
+- If the clock is off by several hours between the two systems, see section 3-6 of the guide.
 
 ### Key fixes
 - **Sleep**: the BIOS supports only Modern Standby (S0ix) and has no `_S3_`. SSDT-S3 adds S3. SSDT-GPRW with a `GPRW→XPRW` patch stops GPE 0x6D from waking the Mac right after it sleeps. SSDT-ECSLEEP with `_PTS`/`_WAK` renames writes EC54 the same way Windows does.
@@ -210,8 +339,8 @@ To install: download `CircleScroll-1.2.pkg`, right-click the file and choose **O
 | Path | Contents |
 |---|---|
 | `USB/P1_OPENCORE/EFI` | OpenCore EFI |
-| `USB/P2_MACOS15` | Offline install script, PostInstall (CircleScroll, hidpi.sh, HeliPort), guides |
-| `tools/` | Build and download scripts, SSDT generators, `install_internal_efi.sh`, `package_efi.py`, `cgsmodes.m` |
+| `USB/P2_MACOS15` | Offline install script, `install_internal_efi.sh`, `btleadv.sh`, PostInstall (CircleScroll, hidpi.sh, HeliPort), guides |
+| `tools/` | Build and download scripts, SSDT generators, `install_internal_efi.sh`, `btleadv.sh`, `package_efi.py`, `cgsmodes.m` |
 | `gen_smbios.ps1` / `make_usb.ps1` | Windows: generate the serial / make the USB |
 
 ### Rebuilding the EFI (Windows)
@@ -224,5 +353,8 @@ python -I tools\check_config.py              # structure check against OpenCore 
 ```
 Extract `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip` from Releases to `work\AirportItlwm-2.4.0-x360\`. For AirDrop, extract `ForbiddenItlwm-0.7.0-beta.2-Sequoia.zip` and `BTLEAdvFixup-0.9.11-Sequoia.zip` from [ForbiddenItlwm v0.7.0-beta.2](https://github.com/retropineaple/ForbiddenItlwm/releases/tag/v0.7.0-beta.2) to `work\ForbiddenItlwm-0.7.0-beta.2-Sequoia\` and `work\BTLEAdvFixup-0.9.11-Sequoia\`.
 
+### License
+The original parts of this project (scripts, SSDT generators, USBMap, CircleScroll) are licensed under [BSD-3-Clause](LICENSE). The third-party kexts in the EFI keep their own licenses (BSD-3-Clause, GPL-2.0, GPL-3.0, APSL-2.0 and others); the component list, source links and full license texts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [`licenses/`](licenses/). The Releases zips include these files, and the source archives of the GPL Wi-Fi drivers are attached to the Releases.
+
 ### Credits
-[OpenCore](https://github.com/acidanthera/OpenCorePkg), [Acidanthera](https://github.com/acidanthera) kexts (Lilu, VirtualSMC, WhateverGreen, AppleALC, VoodooPS2, BrcmPatchRAM/BlueToolFixup, …), [OpenIntelWireless](https://github.com/OpenIntelWireless) (itlwm, IntelBluetoothFirmware), [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) (AirDrop; GPL-2.0 / BTLEAdvFixup GPL-3.0), [VoodooI2C](https://github.com/VoodooI2C/VoodooI2C), [VoodooRMI](https://github.com/VoodooSMBus/VoodooRMI), [Dortania guides](https://dortania.github.io/).
+[OpenCore](https://github.com/acidanthera/OpenCorePkg), [Acidanthera](https://github.com/acidanthera) kexts (Lilu, VirtualSMC, WhateverGreen, AppleALC, VoodooPS2, BrcmPatchRAM/BlueToolFixup, …), [OpenIntelWireless](https://github.com/OpenIntelWireless) (itlwm, IntelBluetoothFirmware), [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) (AirDrop; GPL-2.0 / BTLEAdvFixup GPL-3.0), [laobamac/itlwm](https://github.com/laobamac/itlwm) (AirportItlwm 2.4.0 Sequoia build), [VoodooI2C](https://github.com/VoodooI2C/VoodooI2C), [VoodooRMI](https://github.com/VoodooSMBus/VoodooRMI), [Dortania guides](https://dortania.github.io/).

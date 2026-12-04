@@ -74,7 +74,7 @@ COPY = [
     kdir("ECEnabler-1.0.6-RELEASE", "ECEnabler.kext"),
     kdir("NVMeFix-1.1.3-RELEASE", "NVMeFix.kext"),
     kdir("IntelMausi-1.0.8-RELEASE", "IntelMausi.kext"),
-    # Wi-Fi: AirportItlwm 2.4.0 built for macOS 15 (OpenIntelWireless/itlwm commit 7204c69; download from this repo's Releases,
+    # Wi-Fi: AirportItlwm 2.4.0 built for macOS 15 (laobamac/itlwm commit 7204c69; download from this repo's Releases,
     # verified working on 15.8.3 with Intel AX200; binary contains AX201 QuZ firmware + PCI 8086:02F0)
     kdir("AirportItlwm-2.4.0-x360", "AirportItlwm.kext"),
     kdir("itlwm_v2.3.0_stable.kext", "itlwm.kext"),  # fallback, disabled (use with HeliPort)

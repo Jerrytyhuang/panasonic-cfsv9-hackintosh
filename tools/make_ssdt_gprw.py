@@ -20,7 +20,8 @@ so the original method becomes \XPRW and this one takes its place:
         }
     }
 
-No _OSI("Darwin") guard: this config renames _OSI to XOSI in the tables, and only macOS boots through it.
+No _OSI("Darwin") guard: this config renames _OSI to XOSI in the tables. Boot Windows from the firmware
+boot menu, not through OpenCore, or Windows gets these ACPI changes too (see README, Windows section).
 
 Usage:  python3 -I tools/make_ssdt_gprw.py [output.aml]
 """

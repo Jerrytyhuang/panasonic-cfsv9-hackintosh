@@ -1,14 +1,18 @@
 #!/bin/sh
 # Install this repo's OpenCore EFI onto the internal disk's EFI partition (CF-SV9, run on macOS).
 #
-#   sudo sh tools/install_internal_efi.sh
+#   sudo sh tools/install_internal_efi.sh          (from a clone of this repo)
+#   sudo sh /Volumes/MACOS15/install_internal_efi.sh (right after installing, from the USB made by make_usb.ps1)
 #
+# - source EFI: $EFI_SRC if set; else the repo's USB/P1_OPENCORE/EFI; else the USB's /Volumes/OPENCORE/EFI
 # - finds the EFI partition on the same physical disk as the running system (never touches USB)
 # - backs up the whole existing EFI partition to ~/EFI-backup-<timestamp>/ first
 # - copies EFI/OC; copies EFI/BOOT only when there is no Windows (EFI/Microsoft) on the disk
 # - keeps this machine's SMBIOS identity: the public repo ships config.plist with empty
 #   SystemSerialNumber / MLB / SystemUUID / ROM, so those four are carried over from the internal
-#   config.plist that is being replaced (when the repo copy has them empty)
+#   config.plist that is being replaced (when the repo copy has them empty). On a first install the
+#   internal EFI holds only Windows Boot Manager, so the serial comes from the source config.plist
+#   (the USB's, filled in by gen_smbios.ps1). If neither has a serial, the script stops.
 # - sets Misc -> Boot -> LauncherOption = Full on the INTERNAL copy (OpenCore registers itself in the
 #   firmware boot menu, so the disk keeps booting after the USB is removed)
 set -e
@@ -19,8 +23,15 @@ if [ "$(id -u)" != "0" ]; then
 fi
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-SRC="$REPO/USB/P1_OPENCORE/EFI"
-[ -f "$SRC/OC/OpenCore.efi" ] && [ -f "$SRC/OC/config.plist" ] || { echo "找不到 $SRC/OC"; exit 1; }
+if [ -n "$EFI_SRC" ]; then
+    SRC="$EFI_SRC"
+elif [ -f "$REPO/USB/P1_OPENCORE/EFI/OC/OpenCore.efi" ]; then
+    SRC="$REPO/USB/P1_OPENCORE/EFI"
+else
+    SRC="/Volumes/OPENCORE/EFI"
+fi
+[ -f "$SRC/OC/OpenCore.efi" ] && [ -f "$SRC/OC/config.plist" ] || { echo "找不到 $SRC/OC（請插上安裝 USB，或在 repo 裡執行）"; exit 1; }
+echo "來源 EFI：$SRC"
 plutil -lint "$SRC/OC/config.plist" >/dev/null
 
 # --- locate internal EFI partition: APFS physical store of "/" -> its whole disk -> EFI partition
@@ -67,8 +78,13 @@ if [ -z "$(get SystemSerialNumber "$SRC/OC/config.plist")" ] && [ -f "$OLDCFG" ]
     K_UUID="$(get SystemUUID "$OLDCFG")"; K_ROM="$(get ROM "$OLDCFG")"
     echo "沿用內建 EFI 原有的序號（$K_SERIAL）、MLB、UUID、ROM"
 elif [ -z "$(get SystemSerialNumber "$SRC/OC/config.plist")" ]; then
-    echo "警告：repo 的 config.plist 沒有序號，內建 EFI 也沒有可沿用的序號。"
-    echo "      請先產生 SMBIOS（GenSMBIOS / macserial，MacBookPro16,2）填入 PlatformInfo → Generic。"
+    echo "停止：來源 config.plist 沒有序號，內建 EFI 也沒有可沿用的序號（第一次安裝時內建 EFI 只有 Windows）。"
+    echo "      請先產生 SMBIOS（gen_smbios.ps1，或 GenSMBIOS / macserial 的 MacBookPro16,2）填入 PlatformInfo → Generic。"
+    echo "      內建 EFI 尚未修改；備份在 $BK"
+    diskutil unmount "$EFIDEV" >/dev/null 2>&1 || true
+    exit 1
+else
+    echo "使用來源 config.plist 的序號（$(get SystemSerialNumber "$SRC/OC/config.plist")）"
 fi
 
 # --- install

@@ -10,7 +10,11 @@
 ---
 
 ## 0. 作業前の準備（Windows で行う）
-1. **BitLocker**：管理者として `manage-bde -status` を実行します。C: が暗号化されている場合は、先に**回復キーをバックアップ**し、保護を一時停止（`manage-bde -protectors -disable C:`）するか、暗号化を解除してください。
+1. **BitLocker**：管理者として `manage-bde -status` を実行します。C: が暗号化されている場合：
+   - まず**回復キーをバックアップ**：`manage-bde -protectors -get C:` で 48 桁の回復パスワードを控え、このパソコン以外の場所に保存します（Microsoft アカウントなら <https://aka.ms/myrecoverykey> でも確認できます）。
+   - 次に保護を一時停止：`manage-bde -protectors -disable C: -RebootCount 0`（手動で再開するまで）。次の手順で Secure Boot を無効にすると TPM の測定値が変わるため、停止しておかないと次の Windows 起動時に回復キーを求められます。
+   - インストールが終わり、Windows を BIOS から起動する運用に決めたら（3-1 の 4 を参照）、Windows で `manage-bde -protectors -enable C:` を実行して再開します。
+   - **会社が管理するパソコン**：回復キーは IT 部門が持っており、Secure Boot の無効化が社内規定に反することもあります。回復キーを入手できない場合は作業しないでください。
 2. **デュアルブート**：「ディスクの管理」で C: の「ボリュームの縮小」を行い、macOS 用に **120 GB 以上**の空き領域を作ります（未割り当てのままで OK）。
    **SSD 全体を消去する場合**：先に Windows のデータをバックアップしてください。
 3. `gen_smbios.ps1` を実行してこのマシン専用のシリアル番号（iMessage／FaceTime 用）を生成し、**管理者として** `make_usb.ps1` を実行して USB（32 GB 以上）を作成します。
@@ -38,11 +42,16 @@
 
 ## 3. インストール後
 ### 3-1 内蔵 SSD から起動する（USB 不要にする）
-**簡単な方法**：macOS 上で（リポジトリを clone 済みの状態で）次を実行します。
+**簡単な方法**：macOS のインストールが終わってデスクトップが表示されたら、**USB は挿したまま**ターミナルで次を実行します。
 ```
-sudo sh tools/install_internal_efi.sh
+sudo sh /Volumes/MACOS15/install_internal_efi.sh
 ```
-システムがある SSD の EFI パーティションを自動で探し、まず `~/EFI-backup-<日時>/` に丸ごとバックアップしてから `EFI/OC` を書き込みます（Windows がない場合は `EFI/BOOT` も）。内蔵側の `LauncherOption` は `Full` に設定されます。手動で行う場合：
+（スクリプトは USB の `MACOS15` パーティションにあります。のちにこのリポジトリを clone した場合は、リポジトリ内で `sudo sh tools/install_internal_efi.sh` を実行することもできます。）
+システムがある SSD の EFI パーティションを自動で探し、まず `~/EFI-backup-<日時>/` に丸ごとバックアップしてから `EFI/OC` を書き込みます（Windows がない場合は `EFI/BOOT` も）。内蔵側の `LauncherOption` は `Full` に設定されます。
+- 書き込む EFI：リポジトリ内で実行すると `USB/P1_OPENCORE/EFI`、USB から実行すると USB の `/Volumes/OPENCORE/EFI` を使います（`EFI_SRC=パス` で指定も可）。
+- **シリアル番号**：初回インストールでは内蔵 EFI に Windows Boot Manager しかなく、引き継ぐシリアルがないため、USB の config.plist のシリアル（手順 0 で `gen_smbios.ps1` が入力したもの）をそのまま使います。リポジトリの公開版（シリアルは空）で更新するときだけ、内蔵 EFI のシリアル・MLB・UUID・ROM を引き継ぎます。どちらにもシリアルがない場合は、何も書き込まずに停止します。
+
+手動で行う場合：
 1. **MountEFI** を使うか、ターミナルで `sudo diskutil mount disk0s1`（内蔵 SSD の EFI パーティション。番号は `diskutil list` で確認）。
 2. USB の `OPENCORE` にある `EFI/OC` を内蔵 EFI の `EFI/OC` にまるごとコピーします（デュアルブートでは **`EFI/Microsoft` を残し**、`EFI/BOOT` が Windows のものなら上書きしないでください）。
 3. 内蔵 EFI の `config.plist` を ProperTree で編集します：
@@ -50,16 +59,16 @@ sudo sh tools/install_internal_efi.sh
    - `NVRAM → Add → 7C436110… → boot-args` から `-v` を削除（文字の流れる起動が不要な場合）
    - `Misc → Debug → AppleDebug / ApplePanic` は `false` にしてもかまいません
    - `Misc → Boot → HideAuxiliary` を `true` に（リカバリなどを隠し、必要なときはスペースキーで表示）
-4. 起動メニューで Windows を選べば Windows が起動します（OpenCore が Windows Boot Manager を自動検出します）。
+4. **Windows は BIOS から起動してください**：電源投入時に F2 → Exit → Boot Override → **Windows Boot Manager**。OpenCore のメニューにも Windows は表示されますが、OpenCore は Mac の SMBIOS とこの機種の ACPI パッチ（S3、EC、GPRW）を Windows にも適用し、BitLocker の TPM 測定値も BIOS から起動したときと変わってしまいます。
 
 ### 3-2 Wi-Fi と AirDrop
 - **AirDrop が使えます（beta）**：EFI は既定で **[ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 0.7.0-beta.2（Sequoia 版）**を使います。AirportItlwm のフォークで、AirDrop に必要な AWDL を追加したものです。あわせて **BTLEAdvFixup 0.9.11** で Intel Bluetooth から AirDrop の LE アドバタイズを出せるようにしています。
   - 本機で確認済み（AX201、15.8.3 24H241）：iPhone → Mac、Mac → iPhone とも成功、AirDrop チャンネル 149、スリープ復帰後も Wi-Fi・Bluetooth・AirDrop は正常。プロジェクトの説明では Handoff とユニバーサルクリップボードも動作し、Wi-Fi 経由の Sidecar／ユニバーサルコントロールは非対応です。
   - 設定：`IntelBTPatcher.kext` は必ず無効にします（BTLEAdvFixup と同じ関数をフックするため、両方読み込むとパニックします）。boot-args に `-btleadv`、読み込み順は IntelBluetoothFirmware → BlueToolFixup → BTLEAdvFixup。
   - AirDrop には Mac が Wi-Fi に接続している必要があります。AirDrop の待ち受け中は通常の Wi-Fi が少し遅くなります。
-  - ⚠️ **macOS をアップデートする前に**：boot-args から `-btleadv` を外して一度起動してからアップデートしてください。そのままだと差分アップデートが失敗することがあります。アップデート後、新しいビルドが ForbiddenItlwm の対応リストにあることを確認してから戻します。
+  - ⚠️ **macOS をアップデートする前に**：boot-args から `-btleadv` を外して一度起動してからアップデートしてください（`sudo sh /Volumes/MACOS15/btleadv.sh off`）。そのままだと差分アップデートが失敗することがあります。アップデート後、新しいビルドが ForbiddenItlwm の対応リストにあることを確認してから戻します（`btleadv.sh on`）。詳しい手順は 3-7 を参照してください。
   - beta のカーネルドライバで、作者はコードの大部分を AI の支援で書いたと明記しています。ドライバは GPL-2.0、BTLEAdvFixup は GPL-3.0 で、ソースは上記リンクの `v0.7.0-beta.2` タグにあります。
-- **AirDrop なしの予備ドライバ**：EFI には（無効の状態で）**AirportItlwm 2.4.0（Sequoia 版）**も残しています。OpenIntelWireless/itlwm（commit `7204c69`）からビルドした Sequoia 版で、EFI に同梱済みです。単体のダウンロードは [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) の `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip`（HP x360 830 G6 + AX200 と本機 AX201 で 15.8.3 の動作を確認済み）。ソースコード：<https://github.com/OpenIntelWireless/itlwm>。
+- **AirDrop なしの予備ドライバ**：EFI には（無効の状態で）**AirportItlwm 2.4.0（Sequoia 版）**も残しています。[laobamac/itlwm](https://github.com/laobamac/itlwm)（commit `7204c69`、OpenIntelWireless/itlwm のフォーク）からビルドした Sequoia 版で、EFI に同梱済みです。単体のダウンロードは [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) の `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip`（HP x360 830 G6 + AX200 と本機 AX201 で 15.8.3 の動作を確認済み）。ライセンスは GPL-2.0、ソースコード：<https://github.com/laobamac/itlwm/tree/7204c69d1bfa7f5cc0f7864e08fb03e55d0ec29e>（Releases にもソースのアーカイブを添付）。
 - macOS **標準の Wi-Fi メニュー**からそのまま接続できます。**HeliPort は不要**で、SIP を無効にする必要も OCLP の root patch も不要です。
 - 設定は上記リポジトリと同じです：`SecureBootModel = Disabled`、AirportItlwm は Darwin 24 限定（MinKernel 24.0.0 / MaxKernel 24.99.99）、Bluetooth 用に boot-args に `-btlfxallowanyaddr`。
 - この AX201 のファームウェア `iwlwifi-QuZ-a0-hr-b0-68` と PCI ID `8086:02F0` はこの kext に含まれているので、インストール段階から Wi-Fi が使えます。
@@ -87,7 +96,13 @@ LSPCON を有効にしないと、モニターは認識されても画面が真�
 - 見分け方：イヤホンでは音が出てスピーカーから出ない → スピーカーの node が違うので layout を変える。イヤホンも出ない → 「システム設定 → サウンド → 出力」で内蔵スピーカーが選ばれているか確認。
 
 ### 3-5 サークルスクロール（CircleScroll）
-**いちばん簡単：インストーラを使う。** [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) から `CircleScroll-1.1.pkg` をダウンロードし、ファイルを右クリック →「開く」を選びます（Apple の開発者署名がないため、ダブルクリックではブロックされます。「システム設定 → プライバシーとセキュリティ」の「このまま開く」でも可）。`/Applications/CircleScroll.app` にインストールされ、ログイン時の自動起動が設定されて、そのまま起動します。続けて下の手順 3 を行ってください。インストーラは `sh PostInstall/CircleScroll/package.sh` で自分で作成することもできます。
+**いちばん簡単：インストーラを使う。** [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) から `CircleScroll-1.2.pkg` をダウンロードします。Apple の開発者署名がなく、macOS 15 では「右クリック →開く」で Gatekeeper を回避できなくなったため、次の手順で開きます：
+1. pkg をダブルクリックし、「開けません」という警告が出たら「完了」を押します。
+2. 「システム設定 → プライバシーとセキュリティ」のいちばん下の「セキュリティ」で、pkg の横の「**このまま開く**」を押してパスワードを入力します（ブロックされてから約 1 時間だけ表示されます）。
+3. 確認ダイアログでもう一度「このまま開く」を押し、インストーラの指示に従います。
+（先にターミナルで `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.2.pkg` を実行すれば、ダブルクリックでそのままインストールできます。）
+
+`/Applications/CircleScroll.app` にインストールされ、ログイン時の自動起動が設定されて、そのまま起動します。続けて下の手順 3 を行ってください。インストーラは `sh PostInstall/CircleScroll/package.sh` で自分で作成することもできます。
 
 **自分でビルドする場合：**
 1. ビルドツールをインストール：ターミナルで `xcode-select --install`（ネットワークが必要、約 1 GB）。
@@ -136,6 +151,15 @@ LSPCON を有効にしないと、モニターは認識されても画面が真�
 - 非対応：指紋認証（Synaptics。USB マップから除外済み）、Thunderbolt のホットプラグ、Wi-Fi 経由の Sidecar／ユニバーサルコントロール（AirDrop は 3-2 を参照）。
 - Windows の時刻がずれる場合：Windows で管理者として実行
   `reg add "HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation" /v RealTimeIsUniversal /t REG_DWORD /d 1 /f`
+
+
+### 3-7 macOS のアップデート
+Wi-Fi／Bluetooth ドライバ（ForbiddenItlwm、BTLEAdvFixup、AirportItlwm）は macOS 15（Darwin 24）専用です。手順を誤ると Wi-Fi と Bluetooth が両方使えなくなることがあり、オフラインでインストールして有線 LAN もない場合は復旧が難しくなります。
+1. **自動アップデートをオフに**：「システム設定 → 一般 → ソフトウェアアップデート」→「自動アップデート」の ⓘ で、「アップデートが利用可能な場合はダウンロード」と「macOS アップデートをインストール」をオフにします。「セキュリティ対応とシステムファイルをインストール」はオンのままでかまいません。「macOS Tahoe にアップグレード」は押さないでください。
+2. **15.x のマイナーアップデートの前に**：[ForbiddenItlwm の Releases](https://github.com/retropineaple/ForbiddenItlwm/releases) で新しい macOS に対応しているか確認し（新しい Sequoia 版があれば先に入れ替え）、`sudo sh /Volumes/MACOS15/btleadv.sh off`（またはリポジトリの `tools/btleadv.sh`）で `-btleadv` を外して一度再起動します。
+3. レスキュー USB（起動できる EFI）と有線 LAN（I219-V か USB-C の LAN アダプタ）を用意してから、「ソフトウェアアップデート」でインストールします。
+4. アップデート後、Wi-Fi と Bluetooth が動くことを確認し（`kmutil showloaded --list-only | grep -iE 'itlwm|btleadv'` で ForbiddenItlwm と BTLEAdvFixup が表示されます）、`btleadv.sh on` を実行して再起動すると AirDrop が戻ります。
+5. **macOS 26**：上記ドライバは MaxKernel 24.99.99 までなので、アップグレード後は Wi-Fi が確実に使えなくなり、Bluetooth も使えなくなる可能性があります（有線 LAN はたいてい使えます）。先に Tahoe 版ドライバに入れ替えて MaxKernel を調整する必要があり、このプロジェクトでは未検証です。
 
 ---
 
