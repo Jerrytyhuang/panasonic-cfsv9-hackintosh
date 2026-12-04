@@ -74,7 +74,7 @@ HDMI 已可使用（實測 1920×1080 螢幕）。這台的 HDMI 口在 **connec
 - `framebuffer-con2-preferred-lspcon-mode = 00000000`（LS 模式，HDMI 1.4）
 
 沒開 LSPCON 時，系統偵測得到螢幕但畫面全黑。用 PCON 模式（`01000000`，HDMI 2.0）時，重插後要等將近一分鐘才有畫面；改成 LS 模式後插上即亮。4K60 螢幕才需要 PCON 模式。
-4. USB-C（Thunderbolt）輸出影像大機率不能用，外接螢幕請走 HDMI。
+4. USB-C 輸出影像也可以用（DP Alt Mode，走 connector 1）。實測 Dell DA310 擴充座：1080p 螢幕、USB 3 Hub、RTL8153 有線網路都正常，不需要額外設定。
 
 ### 3-4 音效（風險項目）
 - 實測（15.8.3）：HDA 控制器在 macOS 下可正常使用，AppleHDA 能驅動 ALC295（codec `10EC:0295`，子系統 `10F7:8369`），**不是 SST 問題**。

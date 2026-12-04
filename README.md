@@ -49,7 +49,8 @@ OpenCore 1.0.8 · macOS 15.8.3 · SMBIOS `MacBookPro16,2` · [Releases](https://
 | Panasonic 入睡／喚醒提示音 | 🔧 | SSDT-ECSLEEP，待確認 |
 | HiDPI | ⚠️ | macOS 15 拒絕這片面板的所有 HiDPI 模式，改用 1x 縮放 1440×900（`tools/cgsmodes.m`） |
 | HDMI | ✅ | connector 2 / BusID 0x02 + LSPCON（LS 模式），插上即亮 |
-| 指紋、Thunderbolt 熱插拔、Wi-Fi 隨航／通用控制、USB-C 影像輸出 | ❌ | 不支援 |
+| USB-C 擴充座（影像、USB、網路） | ✅ | 實測 Dell DA310：1080p 外接螢幕（connector 1）、USB 3 Hub、Realtek RTL8153 有線網路都正常 |
+| 指紋、Thunderbolt 熱插拔、Wi-Fi 隨航／通用控制 | ❌ | 不支援 |
 
 ### 安裝
 完整步驟見 **[README-安裝指南.md](README-安裝指南.md)**。大致流程：
@@ -114,7 +115,8 @@ OpenCore で Panasonic Let's note CF-SV9 に macOS 15 Sequoia をインストー
 | Panasonic のスリープ／復帰音 | 🔧 | SSDT-ECSLEEP。確認待ち |
 | HiDPI | ⚠️ | macOS 15 がこのパネルの HiDPI モードをすべて拒否するため、1x スケーリングの 1440×900 を使用（`tools/cgsmodes.m`） |
 | HDMI | ✅ | connector 2 / BusID 0x02 + LSPCON（LS モード）。挿すとすぐ映ります |
-| 指紋認証、Thunderbolt ホットプラグ、Wi-Fi 経由の Sidecar／ユニバーサルコントロール、USB-C 映像出力 | ❌ | 非対応 |
+| USB-C ドック（映像・USB・有線 LAN） | ✅ | Dell DA310 で確認：1080p 外部モニター（connector 1）、USB 3 ハブ、Realtek RTL8153 有線 LAN すべて動作 |
+| 指紋認証、Thunderbolt ホットプラグ、Wi-Fi 経由の Sidecar／ユニバーサルコントロール | ❌ | 非対応 |
 
 ### インストール
 詳しい手順は **[README-インストールガイド.md](README-インストールガイド.md)** を参照してください。大まかな流れ：
@@ -179,7 +181,8 @@ macOS 15 Sequoia on the Panasonic Let's note CF-SV9 with OpenCore. The installer
 | Panasonic sleep / wake beep | 🔧 | SSDT-ECSLEEP; not yet confirmed |
 | HiDPI | ⚠️ | macOS 15 rejects every HiDPI mode for this panel; a scaled 1x 1440×900 mode is used instead (`tools/cgsmodes.m`) |
 | HDMI | ✅ | Connector 2 / BusID 0x02 + LSPCON (LS mode); picture appears instantly |
-| Fingerprint, Thunderbolt hot-plug, Sidecar / Universal Control over Wi-Fi, USB-C video out | ❌ | Not supported |
+| USB-C dock (video, USB, Ethernet) | ✅ | Tested with a Dell DA310: 1080p external monitor (connector 1), USB 3 hub and Realtek RTL8153 Ethernet all work |
+| Fingerprint, Thunderbolt hot-plug, Sidecar / Universal Control over Wi-Fi | ❌ | Not supported |
 
 ### Installation
 The full guide is in Traditional Chinese ([README-安裝指南.md](README-安裝指南.md)) and Japanese ([README-インストールガイド.md](README-インストールガイド.md)). In short:
