@@ -122,6 +122,7 @@ config 已把外接 connector 1 和 2 都設成 HDMI。若插 HDMI 沒畫面：
   - 已加 `SSDT-GPRW.aml`（`tools/make_ssdt_gprw.py` 產生）＋ ACPI 補丁 `GPRW→XPRW`（只改 DSDT 的方法定義，Count 1）：GPE 0x6D（USB/音效/網卡 PME）不再能喚醒系統，其他喚醒來源不變。副作用：睡眠中按 USB 鍵盤／滑鼠不會喚醒，請用開蓋或電源鍵。
   - 電源開關：會送到 macOS（EC `_QF0` → `Notify(PWRB,0x80)` → AppleACPIButton，HID consumer page），但 macOS 不會因此睡眠。CircleScroll 會接手：收到電源鍵就呼叫 `IOPMSleepSystem`（選單「撥電源開關進入睡眠」可關閉；剛喚醒 5 秒內忽略）。
   - Panasonic 入睡/喚醒提示音：Windows 新式待命時由 `PEPD._DSM` 呼叫 `EC0.EC54(x)` 寫 EC 暫存器 0x0A（螢幕關 0x80 → 進入待命 0x83 → 離開待命 0x80 → 螢幕開 0x00）。macOS 走 S3 不會呼叫，所以沒聲音。已加 `SSDT-ECSLEEP.aml`（`tools/make_ssdt_ecsleep.py`）＋ `_PTS→ZPTS`、`_WAK→ZWAK` 補丁，在 S3 入睡/喚醒時照同樣順序寫入。若喚醒異常，把這三項設 `Enabled=false` 即可。
+  - **藍牙完全不能用（開機就失效）**：系統紀錄出現 `OI_HciIfc_Init_USB -- Initialization failed`，bluetoothd 每 17 秒崩潰一次，可能讓系統週期性卡頓。原因是缺少 NVRAM `7C436110…` 的 `bluetoothExternalDongleFailed = 00` 和 `bluetoothInternalControllerInfo = 00×14`（macOS 12 以後 Intel 藍牙需要，見 Dortania 藍牙指南）。config 已加入 Add 與 Delete。
   - 喚醒後藍牙失效：AX201 的藍牙在 S3 會斷電，每次喚醒都在 USB 上重新連線（`HS10 … hardware connection lost`），macOS 15 的 bluetoothd 常常因此反覆崩潰，只能重開機。CircleScroll 1.2 會在睡眠前關閉藍牙、完整喚醒 3 秒後再打開（選單「睡眠時暫時關閉藍牙」，預設開啟；第一次可能會詢問藍牙權限）。
   - 喚醒後鍵盤失效：VoodooPS2Controller 的 `WakeDelay` 由 10 ms 改為 500 ms，讓 Panasonic EC 的 PS/2 鍵盤在控制器重新初始化前先恢復。
 - 不支援：指紋（Synaptics，已從 USB 對應表排除）、Thunderbolt 熱插拔、AirDrop／接力／隨航（Intel 網卡限制，AirportItlwm 也一樣）。

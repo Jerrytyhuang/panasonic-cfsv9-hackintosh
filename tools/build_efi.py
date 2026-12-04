@@ -300,6 +300,13 @@ g = nv["7C436110-AB2A-4BBB-A880-FE41995C9F82"]
 g["boot-args"] = "-v keepsyms=1 debug=0x100 -btlfxallowanyaddr"  # -btlfx...: BlueToolFixup, Intel BT on 15.x
 g["csr-active-config"] = d("00000000")
 g["prev-lang:kbd"] = "zh-Hant:16384"
+# Intel Bluetooth on macOS 12+: without these bluetoothd fails "OI_HciIfc_Init_USB -- Initialization
+# failed" and crash-loops every ~17 s (Dortania Bluetooth guide). Re-applied each boot via Delete.
+g["bluetoothExternalDongleFailed"] = d("00")
+g["bluetoothInternalControllerInfo"] = d("00" * 14)
+for k in ("bluetoothExternalDongleFailed", "bluetoothInternalControllerInfo"):
+    if k not in cfg["NVRAM"]["Delete"]["7C436110-AB2A-4BBB-A880-FE41995C9F82"]:
+        cfg["NVRAM"]["Delete"]["7C436110-AB2A-4BBB-A880-FE41995C9F82"].append(k)
 # 1920x1200 12.1" panel: 2x OpenCore picker / early boot text (Delete entry so the value is re-applied each boot)
 nv["4D1EDE05-38C7-4A6A-9CC6-4BCCA8B38C14"]["UIScale"] = d("02")
 dl = cfg["NVRAM"]["Delete"]["4D1EDE05-38C7-4A6A-9CC6-4BCCA8B38C14"]
