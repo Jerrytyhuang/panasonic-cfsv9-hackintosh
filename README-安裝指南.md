@@ -63,9 +63,10 @@ sudo sh tools/install_internal_efi.sh
 ### 3-3 HDMI
 HDMI 已可使用（實測 1920×1080 螢幕）。這台的 HDMI 口在 **connector 2、BusID 0x02**，而且經過 LSPCON 晶片（DP 轉 HDMI），config 已設定好：
 - `framebuffer-con2-busid = 02000000`（原生的 0x04 收不到插拔訊號）
-- `enable-lspcon-support`、`framebuffer-con2-has-lspcon`、`framebuffer-con2-preferred-lspcon-mode` 都是 `01000000`
+- `enable-lspcon-support = 01000000`、`framebuffer-con2-has-lspcon = 01000000`
+- `framebuffer-con2-preferred-lspcon-mode = 00000000`（LS 模式，HDMI 1.4）
 
-沒開 LSPCON 時，系統偵測得到螢幕但畫面全黑。插上後螢幕可能要等幾秒才亮，這是螢幕在掃描輸入來源和切換模式。
+沒開 LSPCON 時，系統偵測得到螢幕但畫面全黑。用 PCON 模式（`01000000`，HDMI 2.0）時，重插後要等將近一分鐘才有畫面；改成 LS 模式後插上即亮。4K60 螢幕才需要 PCON 模式。
 4. USB-C（Thunderbolt）輸出影像大機率不能用，外接螢幕請走 HDMI。
 
 ### 3-4 音效（風險項目）

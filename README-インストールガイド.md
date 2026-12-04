@@ -64,9 +64,10 @@ sudo sh tools/install_internal_efi.sh
 ### 3-3 HDMI
 HDMI は使えます（1920×1080 のモニターで確認済み）。この機種の HDMI 端子は **connector 2・BusID 0x02** で、LSPCON チップ（DP→HDMI 変換）を経由しています。config は設定済みです：
 - `framebuffer-con2-busid = 02000000`（ネイティブの 0x04 ではホットプラグを検出しません）
-- `enable-lspcon-support`、`framebuffer-con2-has-lspcon`、`framebuffer-con2-preferred-lspcon-mode` はすべて `01000000`
+- `enable-lspcon-support = 01000000`、`framebuffer-con2-has-lspcon = 01000000`
+- `framebuffer-con2-preferred-lspcon-mode = 00000000`（LS モード、HDMI 1.4）
 
-LSPCON を有効にしないと、モニターは認識されても画面が真っ暗のままです。接続後、モニターが入力を探してモードを切り替えるため、映るまで数秒かかることがあります。
+LSPCON を有効にしないと、モニターは認識されても画面が真っ暗のままです。PCON モード（`01000000`、HDMI 2.0）では挿し直してから映るまで約 1 分かかりましたが、LS モードにすると挿してすぐ映ります。PCON モードが必要なのは 4K60 モニターだけです。
 4. USB-C（Thunderbolt）からの映像出力はおそらく使えません。外部モニターは HDMI を使ってください。
 
 ### 3-4 サウンド

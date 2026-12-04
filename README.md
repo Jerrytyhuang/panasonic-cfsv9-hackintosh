@@ -45,7 +45,7 @@ OpenCore 1.0.8 · macOS 15.8.3 · SMBIOS `MacBookPro16,2` · [Releases](https://
 | 喚醒後的鍵盤和藍牙 | 🔧 | 已加入修正（VoodooPS2 `WakeDelay` 500 ms、CircleScroll 睡前關藍牙），待長時間睡眠驗證 |
 | Panasonic 入睡／喚醒提示音 | 🔧 | SSDT-ECSLEEP，待確認 |
 | HiDPI | ⚠️ | macOS 15 拒絕這片面板的所有 HiDPI 模式，改用 1x 縮放 1440×900（`tools/cgsmodes.m`） |
-| HDMI | ✅ | connector 2 / BusID 0x02 + LSPCON；接上後螢幕可能需數秒才亮 |
+| HDMI | ✅ | connector 2 / BusID 0x02 + LSPCON（LS 模式），插上即亮 |
 | 指紋、Thunderbolt 熱插拔、AirDrop／接力、USB-C 影像輸出 | ❌ | 不支援 |
 
 ### 安裝
@@ -107,7 +107,7 @@ OpenCore で Panasonic Let's note CF-SV9 に macOS 15 Sequoia をインストー
 | 復帰後のキーボードと Bluetooth | 🔧 | 修正済み（VoodooPS2 `WakeDelay` 500 ms、CircleScroll がスリープ前に Bluetooth をオフ）。長時間スリープでの確認待ち |
 | Panasonic のスリープ／復帰音 | 🔧 | SSDT-ECSLEEP。確認待ち |
 | HiDPI | ⚠️ | macOS 15 がこのパネルの HiDPI モードをすべて拒否するため、1x スケーリングの 1440×900 を使用（`tools/cgsmodes.m`） |
-| HDMI | ✅ | connector 2 / BusID 0x02 + LSPCON。映るまで数秒かかることあり |
+| HDMI | ✅ | connector 2 / BusID 0x02 + LSPCON（LS モード）。挿すとすぐ映ります |
 | 指紋認証、Thunderbolt ホットプラグ、AirDrop／Handoff、USB-C 映像出力 | ❌ | 非対応 |
 
 ### インストール
@@ -169,7 +169,7 @@ macOS 15 Sequoia on the Panasonic Let's note CF-SV9 with OpenCore. The installer
 | Keyboard and Bluetooth after wake | 🔧 | Fixes applied (VoodooPS2 `WakeDelay` 500 ms, CircleScroll turns Bluetooth off before sleep); waiting to be verified after a long sleep |
 | Panasonic sleep / wake beep | 🔧 | SSDT-ECSLEEP; not yet confirmed |
 | HiDPI | ⚠️ | macOS 15 rejects every HiDPI mode for this panel; a scaled 1x 1440×900 mode is used instead (`tools/cgsmodes.m`) |
-| HDMI | ✅ | Connector 2 / BusID 0x02 + LSPCON; the monitor may take a few seconds to light up |
+| HDMI | ✅ | Connector 2 / BusID 0x02 + LSPCON (LS mode); picture appears instantly |
 | Fingerprint, Thunderbolt hot-plug, AirDrop / Handoff, USB-C video out | ❌ | Not supported |
 
 ### Installation
