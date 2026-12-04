@@ -62,10 +62,11 @@ sudo sh tools/install_internal_efi.sh
 - 有線 LAN（I219-V）は挿すだけで使えます。
 
 ### 3-3 HDMI
-config では外部 connector 1 と 2 を両方 HDMI に設定しています。HDMI に映らない場合：
-1. **Hackintool** をインストール → Patch → Connectors で、HDMI を抜き差しして赤くなる index を確認します。
-2. `DeviceProperties → PciRoot(0x0)/Pci(0x2,0x0)` に `framebuffer-con<index>-type = 00080000`、`-enable = 01000000` があるか確認します。
-3. 画面が真っ暗／ちらつく場合：`enable-lspcon-support = 01000000` を追加（LSPCON がある場合）。4K60 にはさらに `enable-hdmi20 = 01000000` が必要です。
+HDMI は使えます（1920×1080 のモニターで確認済み）。この機種の HDMI 端子は **connector 2・BusID 0x02** で、LSPCON チップ（DP→HDMI 変換）を経由しています。config は設定済みです：
+- `framebuffer-con2-busid = 02000000`（ネイティブの 0x04 ではホットプラグを検出しません）
+- `enable-lspcon-support`、`framebuffer-con2-has-lspcon`、`framebuffer-con2-preferred-lspcon-mode` はすべて `01000000`
+
+LSPCON を有効にしないと、モニターは認識されても画面が真っ暗のままです。接続後、モニターが入力を探してモードを切り替えるため、映るまで数秒かかることがあります。
 4. USB-C（Thunderbolt）からの映像出力はおそらく使えません。外部モニターは HDMI を使ってください。
 
 ### 3-4 サウンド
@@ -145,4 +146,4 @@ config では外部 connector 1 と 2 を両方 HDMI に設定しています。
 - **ACPI**：SSDT-PLUG、SSDT-EC-USBX-LAPTOP（本物の EC0 を残す）、SSDT-AWAC-DISABLE、SSDT-PMC、SSDT-PNLF、SSDT-SBUS-MCHC、SSDT-XOSI ＋ `_OSI→XOSI` パッチ、SSDT-S3、SSDT-GPRW ＋ `GPRW→XPRW`、SSDT-ECSLEEP ＋ `_PTS→ZPTS`／`_WAK→ZWAK`
 - **Kexts**：Lilu、VirtualSMC（+Processor/Battery）、WhateverGreen、AppleALC、ECEnabler、NVMeFix、IntelMausi、AirportItlwm 2.4.0（itlwm は無効化してバックアップ）、BlueToolFixup、IntelBTPatcher、IntelBluetoothFirmware、VoodooPS2（キーボードのみ）、VoodooI2C（+GPIO/Services）、VoodooRMI 1.4.3（+VoodooInput/RMII2C、タッチパッドのマルチタッチ）、VoodooI2CHID（バックアップ、マウスモード）、BrightnessKeys、USBMap
 - **USBMap**（Panasonic の ACPI `_UPC` と実機のデバイス位置から作成、計 9 ポート）：HS01/SS01、HS03/SS03、HS04/SS04（USB-A × 3）、HS02（USB-C の USB2）、HS06（カメラ）、HS10（Bluetooth）
-- **iGPU**：platform-id `0900A53E`、device-id `9B3E0000`、stolenmem 19MB、con1/con2 = HDMI、バックライトレジスタの修正
+- **iGPU**：platform-id `0900A53E`、device-id `9B3E0000`、stolenmem 19MB、con2 = HDMI（BusID 0x02 + LSPCON）、バックライトレジスタの修正

@@ -61,10 +61,11 @@ sudo sh tools/install_internal_efi.sh
 - 有線網路（I219-V）插上即用。
 
 ### 3-3 HDMI
-config 已把外接 connector 1 和 2 都設成 HDMI。若插 HDMI 沒畫面：
-1. 安裝 **Hackintool** → Patch → Connectors，插/拔 HDMI 看哪個 index 變紅。
-2. 確認 `framebuffer-con<index>-type = 00080000`、`-enable = 01000000` 有在 `DeviceProperties → PciRoot(0x0)/Pci(0x2,0x0)`。
-3. 黑屏或閃爍：加 `enable-lspcon-support = 01000000`（若有 LSPCON），4K60 需要再加 `enable-hdmi20 = 01000000`。
+HDMI 已可使用（實測 1920×1080 螢幕）。這台的 HDMI 口在 **connector 2、BusID 0x02**，而且經過 LSPCON 晶片（DP 轉 HDMI），config 已設定好：
+- `framebuffer-con2-busid = 02000000`（原生的 0x04 收不到插拔訊號）
+- `enable-lspcon-support`、`framebuffer-con2-has-lspcon`、`framebuffer-con2-preferred-lspcon-mode` 都是 `01000000`
+
+沒開 LSPCON 時，系統偵測得到螢幕但畫面全黑。插上後螢幕可能要等幾秒才亮，這是螢幕在掃描輸入來源和切換模式。
 4. USB-C（Thunderbolt）輸出影像大機率不能用，外接螢幕請走 HDMI。
 
 ### 3-4 音效（風險項目）
@@ -146,4 +147,4 @@ config 已把外接 connector 1 和 2 都設成 HDMI。若插 HDMI 沒畫面：
 - **ACPI**：SSDT-PLUG、SSDT-EC-USBX-LAPTOP（保留真 EC0）、SSDT-AWAC-DISABLE、SSDT-PMC、SSDT-PNLF、SSDT-SBUS-MCHC、SSDT-XOSI ＋ `_OSI→XOSI` 補丁、SSDT-S3、SSDT-GPRW ＋ `GPRW→XPRW`、SSDT-ECSLEEP ＋ `_PTS→ZPTS`／`_WAK→ZWAK`
 - **Kexts**：Lilu、VirtualSMC(+Processor/Battery)、WhateverGreen、AppleALC、ECEnabler、NVMeFix、IntelMausi、AirportItlwm 2.4.0（itlwm 停用作為備援）、BlueToolFixup、IntelBTPatcher、IntelBluetoothFirmware、VoodooPS2(僅鍵盤)、VoodooI2C(+GPIO/Services)、VoodooRMI 1.4.3(+VoodooInput/RMII2C，觸控板多點觸控)、VoodooI2CHID（備援，滑鼠模式）、BrightnessKeys、USBMap
 - **USBMap**（依 Panasonic ACPI `_UPC` 與實機裝置位置產生，共 9 port）：HS01/SS01、HS03/SS03、HS04/SS04（三個 USB-A）、HS02（USB-C 的 USB2）、HS06（鏡頭）、HS10（藍牙）
-- **iGPU**：platform-id `0900A53E`、device-id `9B3E0000`、stolenmem 19MB、con1/con2 = HDMI、背光暫存器修正
+- **iGPU**：platform-id `0900A53E`、device-id `9B3E0000`、stolenmem 19MB、con2 = HDMI（BusID 0x02 + LSPCON）、背光暫存器修正
