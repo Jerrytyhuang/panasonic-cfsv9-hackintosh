@@ -49,7 +49,7 @@ OpenCore 1.0.8 · macOS 15.8.3 · SMBIOS `MacBookPro16,2` · [Releases](https://
 | 轉圈捲動 | ✅ | CircleScroll：從外圈畫圈捲動，捲動時游標不動 |
 | 睡眠／喚醒 | ✅ | 合蓋、撥電源開關都會睡，能正常喚醒（SSDT-S3、SSDT-GPRW、CircleScroll） |
 | 喚醒後的鍵盤和藍牙 | ✅ | VoodooPS2 `WakeDelay` 500 ms、CircleScroll 睡前關藍牙。整夜睡眠（約 7 小時，電池只掉 5%）喚醒後，鍵盤、藍牙、Wi-Fi、AirDrop 都正常 |
-| Panasonic 入睡／喚醒提示音 | 🔧 | SSDT-ECSLEEP，待確認 |
+| Panasonic 入睡／喚醒提示音 | ✅ | SSDT-ECSLEEP，比照 Windows 寫入 EC，實測會發出提示音 |
 | HiDPI | ⚠️ | macOS 15 拒絕這片面板的所有 HiDPI 模式，改用 1x 縮放 1440×900（`tools/cgsmodes.m`） |
 | HDMI | ✅ | connector 2 / BusID 0x02 + LSPCON（LS 模式），插上即亮 |
 | USB-C 擴充座（影像、USB、網路） | ✅ | 實測 Dell DA310：1080p 外接螢幕（connector 1）、USB 3 Hub、Realtek RTL8153 有線網路都正常 |
@@ -159,7 +159,7 @@ OpenCore で Panasonic Let's note CF-SV9 に macOS 15 Sequoia をインストー
 | サークルスクロール | ✅ | CircleScroll：外周リングから円を描くとスクロール。スクロール中はカーソルが動きません |
 | スリープ／復帰 | ✅ | 蓋を閉じる、または電源スイッチでスリープし、正常に復帰します（SSDT-S3、SSDT-GPRW、CircleScroll） |
 | 復帰後のキーボードと Bluetooth | ✅ | VoodooPS2 `WakeDelay` 500 ms、CircleScroll がスリープ前に Bluetooth をオフ。一晩のスリープ（約 7 時間、バッテリー消費 5%）から復帰後もキーボード・Bluetooth・Wi-Fi・AirDrop は正常 |
-| Panasonic のスリープ／復帰音 | 🔧 | SSDT-ECSLEEP。確認待ち |
+| Panasonic のスリープ／復帰音 | ✅ | SSDT-ECSLEEP で Windows と同じように EC に書き込み。ビープ音が鳴ることを確認済み |
 | HiDPI | ⚠️ | macOS 15 がこのパネルの HiDPI モードをすべて拒否するため、1x スケーリングの 1440×900 を使用（`tools/cgsmodes.m`） |
 | HDMI | ✅ | connector 2 / BusID 0x02 + LSPCON（LS モード）。挿すとすぐ映ります |
 | USB-C ドック（映像・USB・有線 LAN） | ✅ | Dell DA310 で確認：1080p 外部モニター（connector 1）、USB 3 ハブ、Realtek RTL8153 有線 LAN すべて動作 |
@@ -269,7 +269,7 @@ macOS 15 Sequoia on the Panasonic Let's note CF-SV9 with OpenCore. The installer
 | Circle scrolling | ✅ | CircleScroll: draw a circle starting on the outer ring to scroll; the cursor stays still while scrolling |
 | Sleep / wake | ✅ | Closing the lid or the power slide switch puts the Mac to sleep; it wakes normally (SSDT-S3, SSDT-GPRW, CircleScroll) |
 | Keyboard and Bluetooth after wake | ✅ | VoodooPS2 `WakeDelay` 500 ms, CircleScroll turns Bluetooth off before sleep. After an overnight sleep (about 7 hours, 5% battery used), keyboard, Bluetooth, Wi-Fi and AirDrop all work |
-| Panasonic sleep / wake beep | 🔧 | SSDT-ECSLEEP; not yet confirmed |
+| Panasonic sleep / wake beep | ✅ | SSDT-ECSLEEP writes the EC the way Windows does; the beep is confirmed |
 | HiDPI | ⚠️ | macOS 15 rejects every HiDPI mode for this panel; a scaled 1x 1440×900 mode is used instead (`tools/cgsmodes.m`) |
 | HDMI | ✅ | Connector 2 / BusID 0x02 + LSPCON (LS mode); picture appears instantly |
 | USB-C dock (video, USB, Ethernet) | ✅ | Tested with a Dell DA310: 1080p external monitor (connector 1), USB 3 hub and Realtek RTL8153 Ethernet all work |
