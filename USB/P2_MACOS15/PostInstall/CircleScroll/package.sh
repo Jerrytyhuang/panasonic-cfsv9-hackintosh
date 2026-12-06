@@ -24,7 +24,33 @@ exit 0
 EOF
 cat > "$W/scripts/postinstall" <<'EOF'
 #!/bin/sh
-# Runs as root. Set up launch at login for the logged-in user and start the app.
+# Runs as root.
+# 1. Root helper: restart coreaudiod when CircleScroll writes the trigger file (after bluetoothd
+#    restarts, coreaudiod keeps stale Bluetooth state and Apple Music streams stall on headphones).
+#    The directory stays root-only; only the trigger file is writable by local users (group staff).
+D="/Library/Application Support/CircleScroll"
+T="$D/audiofix-trigger"
+mkdir -p "$D"; chown root:wheel "$D"; chmod 755 "$D"
+[ -f "$T" ] || : > "$T"
+chown root:staff "$T"; chmod 664 "$T"
+DAEMON=/Library/LaunchDaemons/local.circlescroll.audiofix.plist
+cat > "$DAEMON" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key><string>local.circlescroll.audiofix</string>
+	<key>ProgramArguments</key><array><string>/usr/bin/killall</string><string>coreaudiod</string></array>
+	<key>WatchPaths</key><array><string>$T</string></array>
+	<key>ThrottleInterval</key><integer>15</integer>
+</dict>
+</plist>
+PLIST
+chown root:wheel "$DAEMON"; chmod 644 "$DAEMON"
+launchctl bootout system "$DAEMON" 2>/dev/null || true
+launchctl bootstrap system "$DAEMON" || true
+
+# 2. Launch at login for the logged-in user, and start the app.
 U="$(stat -f %Su /dev/console)"
 [ -n "$U" ] && [ "$U" != "root" ] || exit 0
 H="$(dscl . -read "/Users/$U" NFSHomeDirectory | awk '{print $2}')"
@@ -69,6 +95,7 @@ cat > "$W/res/en.lproj/welcome.html" <<EOF
 <ul>
 <li>Start a circle on the <b>outer ring</b> of the touchpad: clockwise scrolls down, counter-clockwise scrolls up. The cursor stays still while scrolling.</li>
 <li>The <b>power slide switch</b> puts the Mac to sleep.</li>
+<li>Resets the audio system after Bluetooth restarts (for example after wake), so Apple Music no longer gets stuck at 0:00 on Bluetooth headphones. Installs a small system helper (<code>local.circlescroll.audiofix</code>).</li>
 <li>Menu bar icon <b>◎</b>: sensitivity, ring width, reverse direction, launch at login.</li>
 </ul>
 <p><b>Requires</b> the VoodooRMI (RMII2C) touchpad driver from this project's OpenCore EFI.</p>
@@ -81,6 +108,7 @@ cat > "$W/res/ja.lproj/welcome.html" <<EOF
 <ul>
 <li>タッチパッドの<b>外周リング</b>から円を描くとスクロールします。時計回りで下へ、反時計回りで上へ。スクロール中はカーソルが動きません。</li>
 <li><b>電源スライドスイッチ</b>で Mac をスリープします。</li>
+<li>Bluetooth が再起動したとき（スリープ復帰後など）にオーディオを再初期化し、Bluetooth ヘッドホンで Apple Music が 0:00 のまま止まる問題を防ぎます。小さなシステムヘルパー（<code>local.circlescroll.audiofix</code>）をインストールします。</li>
 <li>メニューバーのアイコン <b>◎</b> から感度・リングの幅・逆方向・ログイン時に起動を設定できます。</li>
 </ul>
 <p>このプロジェクトの OpenCore EFI に含まれるタッチパッドドライバ VoodooRMI（RMII2C）が<b>必要</b>です。</p>
@@ -93,6 +121,7 @@ cat > "$W/res/zh_TW.lproj/welcome.html" <<EOF
 <ul>
 <li>從觸控板<b>外圈</b>開始畫圈即可捲動：順時針往下、逆時針往上，捲動時游標不會移動。</li>
 <li>撥動<b>電源滑動開關</b>即可讓 Mac 進入睡眠。</li>
+<li>藍牙重新啟動後（例如睡眠喚醒）自動重整音訊系統，避免 Apple Music 用藍牙耳機時卡在 0:00。會安裝一個小型系統服務（<code>local.circlescroll.audiofix</code>）。</li>
 <li>選單列圖示 <b>◎</b>：可調靈敏度、外圈寬度、反向、登入時自動啟動。</li>
 </ul>
 <p><b>需要</b>本專案 OpenCore EFI 中的觸控板驅動 VoodooRMI（RMII2C）。</p>

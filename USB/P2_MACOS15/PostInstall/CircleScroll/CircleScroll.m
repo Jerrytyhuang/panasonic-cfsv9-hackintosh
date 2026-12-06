@@ -15,6 +15,12 @@
 // on macOS 15 bluetoothd then often crash-loops until reboot. CircleScroll turns Bluetooth off right
 // before sleep and back on a few seconds after a full wake (menu item, on by default).
 //
+// Audio after a Bluetooth restart: turning Bluetooth back on after wake (or a bluetoothd crash) starts a
+// new bluetoothd, but coreaudiod keeps the old Bluetooth state ("did NOT find HAL device for UID"), and
+// Apple Music's protected streams then stay at 0:00 on Bluetooth headphones while plain files still
+// play. When bluetoothd's PID changes, CircleScroll writes a trigger file that the installer's root
+// LaunchDaemon (local.circlescroll.audiofix) watches; it restarts coreaudiod (menu item, on by default).
+//
 // Build: sh build.sh   (needs Command Line Tools: xcode-select --install)
 
 #import <Cocoa/Cocoa.h>
@@ -25,6 +31,7 @@
 #import <IOKit/pwr_mgt/IOPMLib.h>
 #import <IOKit/IOMessage.h>
 #import <sys/sysctl.h>
+#import <libproc.h>
 #import <sys/time.h>
 
 // ------------------------------------------------------------------ MultitouchSupport (private)
@@ -403,6 +410,52 @@ static BOOL loadBluetooth(void) {
 static atomic_bool gBTSleepOff = true;   // menu: turn Bluetooth off during sleep
 
 // ------------------------------------------------------------------ app
+// ------------------------------------------------------------------ audio refresh after bluetoothd restarts
+static atomic_bool gAudioFix = true;   // menu: restart coreaudiod when bluetoothd restarts
+static NSString *const kAudioFixTrigger = @"/Library/Application Support/CircleScroll/audiofix-trigger";
+static pid_t gBTDPid = 0;
+
+static pid_t findProcess(const char *name) {
+    int n = proc_listallpids(NULL, 0);
+    if (n <= 0) return 0;
+    pid_t pids[n + 32];
+    n = proc_listallpids(pids, (int)sizeof(pids));
+    char buf[2 * MAXCOMLEN + 1];
+    for (int i = 0; i < n; i++) {
+        if (pids[i] <= 0) continue;
+        if (proc_name(pids[i], buf, sizeof(buf)) > 0 && strcmp(buf, name) == 0) return pids[i];
+    }
+    return 0;
+}
+
+static BOOL audioFixAvailable(void) {
+    return [NSFileManager.defaultManager isWritableFileAtPath:kAudioFixTrigger];
+}
+
+static void requestAudioRefresh(NSString *why) {
+    NSString *line = [NSString stringWithFormat:@"%@ %@\n", NSDate.date, why];
+    NSError *e = nil;
+    if ([line writeToFile:kAudioFixTrigger atomically:NO encoding:NSUTF8StringEncoding error:&e])
+        csLog(@"audio: asked to restart coreaudiod (%@)", why);
+    else
+        csLog(@"audio: cannot write %@ (%@); install CircleScroll with the .pkg", kAudioFixTrigger, e.localizedDescription);
+}
+
+// main thread, every 3 s
+static void checkBluetoothd(void) {
+    pid_t p = findProcess("bluetoothd");
+    if (p == 0 || p == gBTDPid) return;
+    pid_t old = gBTDPid;
+    gBTDPid = p;
+    if (old == 0) return;                      // first look after launch
+    csLog(@"audio: bluetoothd restarted (%d -> %d)", old, p);
+    if (!atomic_load(&gAudioFix)) return;
+    // let bluetoothd come up before coreaudiod reconnects to it
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        requestAudioRefresh([NSString stringWithFormat:@"bluetoothd %d -> %d", old, p]);
+    });
+}
+
 @interface AppDelegate : NSObject <NSApplicationDelegate>
 - (void)rebuildMenu;
 - (void)systemWillSleep;
@@ -439,7 +492,8 @@ static void pmCallback(void *ref, io_service_t svc, natural_t type, void *arg) {
 
 - (void)applicationDidFinishLaunching:(NSNotification *)n {
     [self.d registerDefaults:@{@"enabled": @YES, @"reverse": @NO, @"ppd": @3.0, @"ring": @0.28, @"powerSleep": @YES,
-                               @"btSleepOff": @YES}];
+                               @"btSleepOff": @YES, @"audioFix": @YES}];
+    atomic_store(&gAudioFix, [self.d boolForKey:@"audioFix"]);
     atomic_store(&gPowerSleep, [self.d boolForKey:@"powerSleep"]);
     atomic_store(&gBTSleepOff, [self.d boolForKey:@"btSleepOff"]);
     atomic_store(&gEnabled, [self.d boolForKey:@"enabled"]);
@@ -470,7 +524,9 @@ static void pmCallback(void *ref, io_service_t svc, natural_t type, void *arg) {
     else csLog(@"IORegisterForSystemPower failed");
     // Bluetooth was switched off for a sleep that never ended in a normal wake (crash, reboot): restore it
     if ([self.d boolForKey:@"btTurnedOff"]) [self restoreBluetooth:@"launch"];
+    checkBluetoothd();
     [NSTimer scheduledTimerWithTimeInterval:3 repeats:YES block:^(NSTimer *tm) {
+        checkBluetoothd();
         BOOL wasTrusted = self.trusted;
         NSUInteger hadDevices = self.devices.count;
         if (!self.trusted) [self checkTrust:NO];
@@ -626,6 +682,8 @@ static NSString *L(NSString *zh, NSString *ja, NSString *en) {
     [m addItem:NSMenuItem.separatorItem];
     [self add:m title:L(@"撥電源開關進入睡眠", @"電源スライドスイッチでスリープ", @"Power slide switch puts Mac to sleep") action:@selector(togglePowerSleep:) tag:0 on:atomic_load(&gPowerSleep)];
     [self add:m title:L(@"睡眠時暫時關閉藍牙（避免喚醒後失效）", @"スリープ中は Bluetooth をオフ（復帰後の不具合対策）", @"Turn Bluetooth off during sleep (fixes Bluetooth after wake)") action:@selector(toggleBTSleep:) tag:0 on:atomic_load(&gBTSleepOff)];
+    NSMenuItem *af = [self add:m title:L(@"藍牙重啟後自動重整音訊（修正 Apple Music 卡在 0:00）", @"Bluetooth 再起動後にオーディオを再初期化（Apple Music が 0:00 で止まる問題）", @"Reset audio after Bluetooth restarts (fixes Apple Music stuck at 0:00)") action:@selector(toggleAudioFix:) tag:0 on:atomic_load(&gAudioFix)];
+    if (!audioFixAvailable()) af.toolTip = L(@"需要用 .pkg 安裝", @".pkg でのインストールが必要です", @"Requires installing with the .pkg");
     [self add:m title:L(@"登入時自動啟動", @"ログイン時に起動", @"Launch at login") action:@selector(toggleLogin:) tag:0 on:[self agentInstalled]];
     if (!self.trusted) [self add:m title:L(@"打開「輔助使用」設定…", @"「アクセシビリティ」設定を開く…", @"Open Accessibility settings…") action:@selector(openAX:) tag:0 on:NO];
     [self add:m title:L(@"重新偵測觸控板", @"タッチパッドを再検出", @"Rescan touchpad") action:@selector(rescan:) tag:0 on:NO];
@@ -640,6 +698,11 @@ static NSString *L(NSString *zh, NSString *ja, NSString *en) {
 - (void)setSensitivity:(NSMenuItem *)s { double v = [@[@1.5, @3.0, @5.0, @8.0][s.tag] doubleValue]; atomic_store(&gPixelsPerDegree, (float)v); [self.d setDouble:v forKey:@"ppd"]; [self rebuildMenu]; }
 - (void)setRing:(NSMenuItem *)s { double v = [@[@0.18, @0.28, @0.38][s.tag] doubleValue]; atomic_store(&gRingWidth, (float)v); [self.d setDouble:v forKey:@"ring"]; [self rebuildMenu]; }
 - (void)toggleBTSleep:(id)s { bool v = !atomic_load(&gBTSleepOff); atomic_store(&gBTSleepOff, v); [self.d setBool:v forKey:@"btSleepOff"]; [self rebuildMenu]; }
+- (BOOL)validateMenuItem:(NSMenuItem *)item {
+    if (item.action == @selector(toggleAudioFix:)) return audioFixAvailable();   // root helper only comes with the .pkg
+    return YES;
+}
+- (void)toggleAudioFix:(id)s { bool v = !atomic_load(&gAudioFix); atomic_store(&gAudioFix, v); [self.d setBool:v forKey:@"audioFix"]; [self rebuildMenu]; }
 - (void)togglePowerSleep:(id)s { bool v = !atomic_load(&gPowerSleep); atomic_store(&gPowerSleep, v); [self.d setBool:v forKey:@"powerSleep"]; [self rebuildMenu]; }
 - (void)rescan:(id)s { [self startDevices]; [self checkTrust:NO]; [self rebuildMenu]; }
 - (void)openAX:(id)s {
