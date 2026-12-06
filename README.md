@@ -28,7 +28,7 @@ OpenCore 1.0.8 · macOS 15.8.3 · SMBIOS `MacBookPro16,2` · [Releases](https://
 | 檔案 | 內容 |
 |---|---|
 | `CF-SV9-OpenCore-1.0.8-EFI.zip` | 完整 EFI（序號與 MAC 已移除），附授權檔案。**Wi-Fi 驅動已內建**：預設啟用 ForbiddenItlwm 0.7.0-beta.2＋BTLEAdvFixup 0.9.11（有 AirDrop）；AirportItlwm 2.4.0 和 itlwm 2.3.0 也在裡面，預設停用，當作備援 |
-| `CircleScroll-1.3.pkg` | 圓形觸控板轉圈捲動、電源開關睡眠、睡眠時的藍牙處理、藍牙耳機保持立體聲 |
+| `CircleScroll-1.2.pkg` | 圓形觸控板轉圈捲動、電源開關睡眠、睡眠時的藍牙處理 |
 | `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip` | 單獨的 AirportItlwm 2.4.0＋itlwm 2.3.0。EFI zip 裡已經有了，**一般安裝不用下載**；只有重建 EFI 或用在別台電腦時才需要 |
 | `ForbiddenItlwm-v0.7.0-beta.2-source.zip`、`laobamac-itlwm-7204c69-source.zip` | 上面 GPL Wi-Fi 驅動的原始碼 |
 
@@ -43,7 +43,6 @@ OpenCore 1.0.8 · macOS 15.8.3 · SMBIOS `MacBookPro16,2` · [Releases](https://
 | 共用剪貼板 | ✅ | iPhone ↔ Mac 雙向複製貼上實測可用 |
 | AirPods 自動切換裝置 | ✅ | AirPods Pro 設定、iPhone ↔ Mac 自動切換、來電時切到 iPhone、通話結束後回到 Mac 繼續播放，都實測可用 |
 | 藍牙 | ✅ | IntelBluetoothFirmware 2.4.0＋BlueToolFixup＋BTLEAdvFixup（取代 IntelBTPatcher），以及 NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
-| 非蘋果藍牙耳機 | ✅ | 立體聲播放；CircleScroll 1.3 讓麥克風維持內建，避免耳機掉成單聲道的通話音質 |
 | 有線網路、電池、背光、USB（9 port）、CPU 電源管理 | ✅ | |
 | 音效 | ✅ | AppleALC `layout-id = 13`（喇叭在 node 0x14；layout 3 沒聲音） |
 | 觸控板 | ✅ | VoodooRMI 1.4.3（RMII2C）：多點觸控、輕點點按、雙指捲動 |
@@ -73,16 +72,15 @@ OpenCore 1.0.8 · macOS 15.8.3 · SMBIOS `MacBookPro16,2` · [Releases](https://
 - 一根手指從觸控板**外圈**開始畫圈就能捲動：順時針往下、逆時針往上，捲動時游標不動。
 - **撥電源滑動開關**就進入睡眠（macOS 本身會忽略這個開關）。
 - 睡眠前關閉藍牙、喚醒後再打開。
-- **藍牙耳機保持立體聲**（1.3）：非蘋果的藍牙耳機一連上，macOS 常把它設成預設麥克風；只要有 App 用到麥克風，耳機就會切到通話用的 HFP，變成單聲道、像電話的音質。CircleScroll 會讓麥克風一直用內建的，耳機只負責播放。要用耳機麥克風講電話時，到選單關掉「藍牙耳機只用來播放」。
-- 選單可調靈敏度、外圈寬度、反向、藍牙耳機只用來播放，並設定登入時自動啟動。選單語言跟隨系統（繁中、日文、英文）。
+- 選單可調靈敏度、外圈寬度、反向，並設定登入時自動啟動。選單語言跟隨系統（繁中、日文、英文）。
 
 安裝方式（安裝包沒有 Apple 開發者簽章；macOS 15 已經不能用「右鍵 → 打開」略過 Gatekeeper）：
-1. 下載 `CircleScroll-1.3.pkg`，點兩下。出現「無法打開」的警告時按「完成」。
-2. 打開「系統設定 → 隱私權與安全性」，捲到最下面的「安全性」，按「CircleScroll-1.3.pkg 已被阻擋…」旁邊的「**強制打開**」，輸入密碼。這個按鈕只在被擋下後約一小時內出現。
+1. 下載 `CircleScroll-1.2.pkg`，點兩下。出現「無法打開」的警告時按「完成」。
+2. 打開「系統設定 → 隱私權與安全性」，捲到最下面的「安全性」，按「CircleScroll-1.2.pkg 已被阻擋…」旁邊的「**強制打開**」，輸入密碼。這個按鈕只在被擋下後約一小時內出現。
 3. 確認視窗再按一次「強制打開」，照安裝程式完成安裝。
 4. 到「系統設定 → 隱私權與安全性 → 輔助使用」打開 CircleScroll。
 
-也可以在終端機先執行 `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.3.pkg`，之後點兩下就能直接安裝。原始碼在 `USB/P2_MACOS15/PostInstall/CircleScroll/`，執行 `build.sh` 可自行編譯，執行 `package.sh` 可產生安裝包。
+也可以在終端機先執行 `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.2.pkg`，之後點兩下就能直接安裝。原始碼在 `USB/P2_MACOS15/PostInstall/CircleScroll/`，執行 `build.sh` 可自行編譯，執行 `package.sh` 可產生安裝包。
 
 ### 更新 macOS
 這套 Wi-Fi／藍牙驅動只支援 macOS 15（Darwin 24）。更新沒處理好，Wi-Fi 和藍牙可能一起失效；如果你當初是離線安裝、手邊沒有有線網路，會很難救回來。
@@ -140,7 +138,7 @@ OpenCore で Panasonic Let's note CF-SV9 に macOS 15 Sequoia をインストー
 | ファイル | 内容 |
 |---|---|
 | `CF-SV9-OpenCore-1.0.8-EFI.zip` | EFI 一式（シリアル・MAC は削除済み）、ライセンスファイル付き。**Wi-Fi ドライバ同梱**：既定で ForbiddenItlwm 0.7.0-beta.2＋BTLEAdvFixup 0.9.11（AirDrop 対応）が有効。AirportItlwm 2.4.0 と itlwm 2.3.0 も予備として入っています（既定は無効） |
-| `CircleScroll-1.3.pkg` | 円形タッチパッドのサークルスクロール、電源スイッチでスリープ、スリープ時の Bluetooth 処理、Bluetooth ヘッドホンのステレオ維持 |
+| `CircleScroll-1.2.pkg` | 円形タッチパッドのサークルスクロール、電源スイッチでスリープ、スリープ時の Bluetooth 処理 |
 | `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip` | AirportItlwm 2.4.0＋itlwm 2.3.0 の単体版。EFI の zip に同梱済みなので、**通常のインストールでは不要**です。EFI を作り直すときや他の機種で使うときだけ必要です |
 | `ForbiddenItlwm-v0.7.0-beta.2-source.zip`、`laobamac-itlwm-7204c69-source.zip` | 上記 GPL Wi-Fi ドライバのソースコード |
 
@@ -155,7 +153,6 @@ OpenCore で Panasonic Let's note CF-SV9 に macOS 15 Sequoia をインストー
 | ユニバーサルクリップボード | ✅ | iPhone ↔ Mac の双方向コピー＆ペーストを確認済み |
 | AirPods の自動切り替え | ✅ | AirPods Pro の設定、iPhone ↔ Mac の自動切り替え、着信時の iPhone への切り替え、通話後の Mac での再生再開を確認済み |
 | Bluetooth | ✅ | IntelBluetoothFirmware 2.4.0＋BlueToolFixup＋BTLEAdvFixup（IntelBTPatcher の代わり）、NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
-| Apple 以外の Bluetooth ヘッドホン | ✅ | ステレオ再生。CircleScroll 1.3 がマイクを内蔵のままにし、モノラルの通話音質に落ちるのを防ぎます |
 | 有線 LAN、バッテリー、バックライト、USB（9 ポート）、CPU 電源管理 | ✅ | |
 | サウンド | ✅ | AppleALC `layout-id = 13`（スピーカーは node 0x14。layout 3 では音が出ません） |
 | タッチパッド | ✅ | VoodooRMI 1.4.3（RMII2C）：マルチタッチ、タップでクリック、2 本指スクロール |
@@ -185,16 +182,15 @@ OpenCore で Panasonic Let's note CF-SV9 に macOS 15 Sequoia をインストー
 - タッチパッドの**外周リング**から 1 本指で円を描くとスクロールします。時計回りで下へ、反時計回りで上へ。スクロール中はカーソルが動きません。
 - **電源スライドスイッチ**でスリープします（macOS 自体はこのスイッチを無視します）。
 - スリープ前に Bluetooth をオフにし、復帰後にオンに戻します。
-- **Bluetooth ヘッドホンのステレオを維持**（1.3）：Apple 以外の Bluetooth ヘッドホンを接続すると、macOS はそれを既定のマイクにすることがよくあります。するとアプリがマイクを使った途端にヘッドホンが通話用の HFP に切り替わり、モノラルで電話のような音質になります。CircleScroll はマイクを常に内蔵マイクにし、ヘッドホンは再生だけに使います。ヘッドホンのマイクで通話するときは、メニューの「Bluetooth ヘッドホンは再生のみ」をオフにしてください。
-- メニューで感度・リングの幅・逆方向・Bluetooth ヘッドホンは再生のみ・ログイン時に起動を設定できます。メニューの言語はシステムに従います（日本語・中国語・英語）。
+- メニューで感度・リングの幅・逆方向・ログイン時に起動を設定できます。メニューの言語はシステムに従います（日本語・中国語・英語）。
 
 インストール方法（インストーラには Apple の開発者署名がありません。macOS 15 では「右クリック →開く」で Gatekeeper を回避できなくなりました）：
-1. `CircleScroll-1.3.pkg` をダウンロードしてダブルクリックします。「開けません」という警告が出たら「完了」を押します。
-2. 「システム設定 → プライバシーとセキュリティ」を開き、いちばん下の「セキュリティ」で「“CircleScroll-1.3.pkg”は…ブロックされました」の横の「**このまま開く**」を押し、パスワードを入力します。このボタンはブロックされてから約 1 時間だけ表示されます。
+1. `CircleScroll-1.2.pkg` をダウンロードしてダブルクリックします。「開けません」という警告が出たら「完了」を押します。
+2. 「システム設定 → プライバシーとセキュリティ」を開き、いちばん下の「セキュリティ」で「“CircleScroll-1.2.pkg”は…ブロックされました」の横の「**このまま開く**」を押し、パスワードを入力します。このボタンはブロックされてから約 1 時間だけ表示されます。
 3. 確認ダイアログでもう一度「このまま開く」を押し、インストーラの指示に従います。
 4. 「システム設定 → プライバシーとセキュリティ → アクセシビリティ」で CircleScroll をオンにします。
 
-ターミナルで先に `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.3.pkg` を実行しておけば、ダブルクリックでそのままインストールできます。ソースコードは `USB/P2_MACOS15/PostInstall/CircleScroll/` にあり、`build.sh` で自分でビルド、`package.sh` でインストーラを作成できます。
+ターミナルで先に `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.2.pkg` を実行しておけば、ダブルクリックでそのままインストールできます。ソースコードは `USB/P2_MACOS15/PostInstall/CircleScroll/` にあり、`build.sh` で自分でビルド、`package.sh` でインストーラを作成できます。
 
 ### macOS のアップデート
 この Wi-Fi／Bluetooth ドライバは macOS 15（Darwin 24）専用です。アップデートの手順を誤ると Wi-Fi と Bluetooth が両方使えなくなることがあり、オフラインでインストールして有線 LAN もない場合は復旧が難しくなります。
@@ -252,7 +248,7 @@ macOS 15 Sequoia on the Panasonic Let's note CF-SV9 with OpenCore. The installer
 | File | Contents |
 |---|---|
 | `CF-SV9-OpenCore-1.0.8-EFI.zip` | Complete EFI (serial numbers and MAC address removed), with license files. **The Wi-Fi driver is included**: ForbiddenItlwm 0.7.0-beta.2 + BTLEAdvFixup 0.9.11 (AirDrop) are enabled by default; AirportItlwm 2.4.0 and itlwm 2.3.0 are also included, disabled, as fallbacks |
-| `CircleScroll-1.3.pkg` | Circle scrolling for the round touchpad, power-switch sleep, Bluetooth handling during sleep, keeps Bluetooth headphones in stereo |
+| `CircleScroll-1.2.pkg` | Circle scrolling for the round touchpad, power-switch sleep, Bluetooth handling during sleep |
 | `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip` | AirportItlwm 2.4.0 + itlwm 2.3.0 on their own. The EFI zip already contains them, so **a normal install does not need this**; it is only for rebuilding the EFI or using the drivers on another machine |
 | `ForbiddenItlwm-v0.7.0-beta.2-source.zip`, `laobamac-itlwm-7204c69-source.zip` | Source code of the GPL Wi-Fi drivers above |
 
@@ -267,7 +263,6 @@ macOS 15 Sequoia on the Panasonic Let's note CF-SV9 with OpenCore. The installer
 | Universal Clipboard | ✅ | Copy and paste between iPhone and Mac, both ways, tested |
 | AirPods automatic switching | ✅ | AirPods Pro settings, iPhone ↔ Mac automatic switching, switching to the iPhone for a call and resuming playback on the Mac afterwards: all tested |
 | Bluetooth | ✅ | IntelBluetoothFirmware 2.4.0 + BlueToolFixup + BTLEAdvFixup (replaces IntelBTPatcher), NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
-| Non-Apple Bluetooth headphones | ✅ | Stereo playback; CircleScroll 1.3 keeps the built-in mic as input so they don't drop to mono call quality |
 | Ethernet, battery, backlight, USB (9 ports), CPU power management | ✅ | |
 | Audio | ✅ | AppleALC `layout-id = 13` (speaker on node 0x14; layout 3 is silent) |
 | Touchpad | ✅ | VoodooRMI 1.4.3 (RMII2C): multitouch, tap to click, two-finger scrolling |
@@ -297,16 +292,15 @@ A menu bar app with the icon `◎`:
 - Put one finger on the **outer ring** of the touchpad and move it around the circle to scroll: clockwise scrolls down, counter-clockwise scrolls up. The cursor stays still while scrolling.
 - The **power slide switch** puts the Mac to sleep (macOS itself ignores this switch).
 - Bluetooth is turned off before sleep and back on after wake.
-- **Keeps Bluetooth headphones in stereo** (1.3): when non-Apple Bluetooth headphones connect, macOS often makes them the default microphone. As soon as any app uses the microphone, the headphones switch to the hands-free profile (HFP) and sound mono, like a phone call. CircleScroll keeps the built-in microphone as the input, so the headphones are used for playback only. To talk through the headphones' microphone, turn off **Bluetooth headphones for playback only** in the menu.
-- The menu sets sensitivity, ring width, reverse direction, Bluetooth headphones for playback only, and launch at login. Its language follows the system (English, Japanese, Traditional Chinese).
+- The menu sets sensitivity, ring width, reverse direction and launch at login. Its language follows the system (English, Japanese, Traditional Chinese).
 
 To install (the package has no Apple Developer signature, and macOS 15 no longer lets you bypass Gatekeeper with right-click → Open):
-1. Download `CircleScroll-1.3.pkg` and double-click it. When the "Not Opened" warning appears, click **Done**.
-2. Open **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to the message that CircleScroll-1.3.pkg was blocked. Enter your password. The button only appears for about an hour after the block.
+1. Download `CircleScroll-1.2.pkg` and double-click it. When the "Not Opened" warning appears, click **Done**.
+2. Open **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to the message that CircleScroll-1.2.pkg was blocked. Enter your password. The button only appears for about an hour after the block.
 3. Click **Open Anyway** again in the confirmation dialog and follow the installer.
 4. Turn on CircleScroll in **System Settings → Privacy & Security → Accessibility**.
 
-Alternatively, run `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.3.pkg` in Terminal first; the package then opens with a double-click. The source is in `USB/P2_MACOS15/PostInstall/CircleScroll/`; `build.sh` builds it and `package.sh` makes the installer.
+Alternatively, run `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.2.pkg` in Terminal first; the package then opens with a double-click. The source is in `USB/P2_MACOS15/PostInstall/CircleScroll/`; `build.sh` builds it and `package.sh` makes the installer.
 
 ### Updating macOS
 These Wi-Fi and Bluetooth drivers support only macOS 15 (Darwin 24). A badly handled update can break Wi-Fi and Bluetooth together, which is hard to recover from if you installed offline and have no wired network.

@@ -15,11 +15,6 @@
 // on macOS 15 bluetoothd then often crash-loops until reboot. CircleScroll turns Bluetooth off right
 // before sleep and back on a few seconds after a full wake (menu item, on by default).
 //
-// Microphone: when a Bluetooth headset becomes the default input, macOS switches it to the hands-free
-// profile (HFP: mono, 8/16 kHz) as soon as any app opens the microphone, so music sounds like a phone
-// call. CircleScroll keeps the built-in microphone as the default input whenever the default input
-// turns into a Bluetooth device (menu item, on by default). Output stays on the headset in stereo.
-//
 // Build: sh build.sh   (needs Command Line Tools: xcode-select --install)
 
 #import <Cocoa/Cocoa.h>
@@ -28,7 +23,6 @@
 #import <math.h>
 #import <stdatomic.h>
 #import <IOKit/pwr_mgt/IOPMLib.h>
-#import <CoreAudio/CoreAudio.h>
 #import <IOKit/IOMessage.h>
 #import <sys/sysctl.h>
 #import <sys/time.h>
@@ -409,81 +403,6 @@ static BOOL loadBluetooth(void) {
 static atomic_bool gBTSleepOff = true;   // menu: turn Bluetooth off during sleep
 
 // ------------------------------------------------------------------ app
-// ------------------------------------------------------------------ microphone: keep built-in input
-static atomic_bool gKeepBuiltinMic = true; // menu: never use a Bluetooth headset as the default input
-
-static AudioObjectPropertyAddress audioAddr(AudioObjectPropertySelector sel, AudioObjectPropertyScope scope) {
-    AudioObjectPropertyAddress a = { sel, scope, kAudioObjectPropertyElementMain };
-    return a;
-}
-
-static UInt32 audioTransport(AudioObjectID dev) {
-    AudioObjectPropertyAddress a = audioAddr(kAudioDevicePropertyTransportType, kAudioObjectPropertyScopeGlobal);
-    UInt32 t = 0, sz = sizeof(t);
-    if (AudioObjectGetPropertyData(dev, &a, 0, NULL, &sz, &t) != noErr) return 0;
-    return t;
-}
-
-static BOOL audioHasInput(AudioObjectID dev) {
-    AudioObjectPropertyAddress a = audioAddr(kAudioDevicePropertyStreams, kAudioObjectPropertyScopeInput);
-    UInt32 sz = 0;
-    return AudioObjectGetPropertyDataSize(dev, &a, 0, NULL, &sz) == noErr && sz > 0;
-}
-
-static NSString *audioName(AudioObjectID dev) {
-    AudioObjectPropertyAddress a = audioAddr(kAudioObjectPropertyName, kAudioObjectPropertyScopeGlobal);
-    CFStringRef n = NULL; UInt32 sz = sizeof(n);
-    if (AudioObjectGetPropertyData(dev, &a, 0, NULL, &sz, &n) != noErr || !n) return @"?";
-    return CFBridgingRelease(n);
-}
-
-static AudioObjectID audioDefaultInput(void) {
-    AudioObjectPropertyAddress a = audioAddr(kAudioHardwarePropertyDefaultInputDevice, kAudioObjectPropertyScopeGlobal);
-    AudioObjectID dev = kAudioObjectUnknown; UInt32 sz = sizeof(dev);
-    AudioObjectGetPropertyData(kAudioObjectSystemObject, &a, 0, NULL, &sz, &dev);
-    return dev;
-}
-
-static AudioObjectID audioBuiltinInput(void) {
-    AudioObjectPropertyAddress a = audioAddr(kAudioHardwarePropertyDevices, kAudioObjectPropertyScopeGlobal);
-    UInt32 sz = 0;
-    if (AudioObjectGetPropertyDataSize(kAudioObjectSystemObject, &a, 0, NULL, &sz) != noErr || sz == 0) return kAudioObjectUnknown;
-    UInt32 n = sz / sizeof(AudioObjectID);
-    AudioObjectID ids[n];
-    if (AudioObjectGetPropertyData(kAudioObjectSystemObject, &a, 0, NULL, &sz, ids) != noErr) return kAudioObjectUnknown;
-    for (UInt32 i = 0; i < n; i++)
-        if (audioTransport(ids[i]) == kAudioDeviceTransportTypeBuiltIn && audioHasInput(ids[i])) return ids[i];
-    return kAudioObjectUnknown;
-}
-
-// main thread
-static void keepBuiltinMic(NSString *why) {
-    if (!atomic_load(&gKeepBuiltinMic)) return;
-    AudioObjectID cur = audioDefaultInput();
-    UInt32 t = audioTransport(cur);
-    if (t != kAudioDeviceTransportTypeBluetooth && t != kAudioDeviceTransportTypeBluetoothLE) return;
-    AudioObjectID builtin = audioBuiltinInput();
-    if (builtin == kAudioObjectUnknown) { csLog(@"mic: default input is Bluetooth (%@) but no built-in input found", audioName(cur)); return; }
-    AudioObjectPropertyAddress a = audioAddr(kAudioHardwarePropertyDefaultInputDevice, kAudioObjectPropertyScopeGlobal);
-    OSStatus st = AudioObjectSetPropertyData(kAudioObjectSystemObject, &a, 0, NULL, sizeof(builtin), &builtin);
-    csLog(@"mic (%@): default input %@ -> %@ (status %d)", why, audioName(cur), audioName(builtin), (int)st);
-}
-
-static void startMicWatch(void) {
-    AudioObjectPropertyListenerBlock blk = ^(UInt32 n, const AudioObjectPropertyAddress *addrs) {
-        // let Core Audio finish switching (a new headset adds the device first, then becomes default)
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            keepBuiltinMic(@"change");
-        });
-    };
-    AudioObjectPropertyAddress d = audioAddr(kAudioHardwarePropertyDefaultInputDevice, kAudioObjectPropertyScopeGlobal);
-    AudioObjectPropertyAddress l = audioAddr(kAudioHardwarePropertyDevices, kAudioObjectPropertyScopeGlobal);
-    OSStatus s1 = AudioObjectAddPropertyListenerBlock(kAudioObjectSystemObject, &d, dispatch_get_main_queue(), blk);
-    OSStatus s2 = AudioObjectAddPropertyListenerBlock(kAudioObjectSystemObject, &l, dispatch_get_main_queue(), blk);
-    if (s1 != noErr || s2 != noErr) csLog(@"mic: listener registration failed (%d, %d)", (int)s1, (int)s2);
-    keepBuiltinMic(@"launch");
-}
-
 @interface AppDelegate : NSObject <NSApplicationDelegate>
 - (void)rebuildMenu;
 - (void)systemWillSleep;
@@ -520,8 +439,7 @@ static void pmCallback(void *ref, io_service_t svc, natural_t type, void *arg) {
 
 - (void)applicationDidFinishLaunching:(NSNotification *)n {
     [self.d registerDefaults:@{@"enabled": @YES, @"reverse": @NO, @"ppd": @3.0, @"ring": @0.28, @"powerSleep": @YES,
-                               @"btSleepOff": @YES, @"keepBuiltinMic": @YES}];
-    atomic_store(&gKeepBuiltinMic, [self.d boolForKey:@"keepBuiltinMic"]);
+                               @"btSleepOff": @YES}];
     atomic_store(&gPowerSleep, [self.d boolForKey:@"powerSleep"]);
     atomic_store(&gBTSleepOff, [self.d boolForKey:@"btSleepOff"]);
     atomic_store(&gEnabled, [self.d boolForKey:@"enabled"]);
@@ -552,7 +470,6 @@ static void pmCallback(void *ref, io_service_t svc, natural_t type, void *arg) {
     else csLog(@"IORegisterForSystemPower failed");
     // Bluetooth was switched off for a sleep that never ended in a normal wake (crash, reboot): restore it
     if ([self.d boolForKey:@"btTurnedOff"]) [self restoreBluetooth:@"launch"];
-    startMicWatch();
     [NSTimer scheduledTimerWithTimeInterval:3 repeats:YES block:^(NSTimer *tm) {
         BOOL wasTrusted = self.trusted;
         NSUInteger hadDevices = self.devices.count;
@@ -709,7 +626,6 @@ static NSString *L(NSString *zh, NSString *ja, NSString *en) {
     [m addItem:NSMenuItem.separatorItem];
     [self add:m title:L(@"撥電源開關進入睡眠", @"電源スライドスイッチでスリープ", @"Power slide switch puts Mac to sleep") action:@selector(togglePowerSleep:) tag:0 on:atomic_load(&gPowerSleep)];
     [self add:m title:L(@"睡眠時暫時關閉藍牙（避免喚醒後失效）", @"スリープ中は Bluetooth をオフ（復帰後の不具合対策）", @"Turn Bluetooth off during sleep (fixes Bluetooth after wake)") action:@selector(toggleBTSleep:) tag:0 on:atomic_load(&gBTSleepOff)];
-    [self add:m title:L(@"藍牙耳機只用來播放，麥克風用內建（保持立體聲）", @"Bluetooth ヘッドホンは再生のみ、マイクは内蔵を使う（ステレオを維持）", @"Bluetooth headphones for playback only, use the built-in mic (keeps stereo)") action:@selector(toggleKeepMic:) tag:0 on:atomic_load(&gKeepBuiltinMic)];
     [self add:m title:L(@"登入時自動啟動", @"ログイン時に起動", @"Launch at login") action:@selector(toggleLogin:) tag:0 on:[self agentInstalled]];
     if (!self.trusted) [self add:m title:L(@"打開「輔助使用」設定…", @"「アクセシビリティ」設定を開く…", @"Open Accessibility settings…") action:@selector(openAX:) tag:0 on:NO];
     [self add:m title:L(@"重新偵測觸控板", @"タッチパッドを再検出", @"Rescan touchpad") action:@selector(rescan:) tag:0 on:NO];
@@ -724,7 +640,6 @@ static NSString *L(NSString *zh, NSString *ja, NSString *en) {
 - (void)setSensitivity:(NSMenuItem *)s { double v = [@[@1.5, @3.0, @5.0, @8.0][s.tag] doubleValue]; atomic_store(&gPixelsPerDegree, (float)v); [self.d setDouble:v forKey:@"ppd"]; [self rebuildMenu]; }
 - (void)setRing:(NSMenuItem *)s { double v = [@[@0.18, @0.28, @0.38][s.tag] doubleValue]; atomic_store(&gRingWidth, (float)v); [self.d setDouble:v forKey:@"ring"]; [self rebuildMenu]; }
 - (void)toggleBTSleep:(id)s { bool v = !atomic_load(&gBTSleepOff); atomic_store(&gBTSleepOff, v); [self.d setBool:v forKey:@"btSleepOff"]; [self rebuildMenu]; }
-- (void)toggleKeepMic:(id)s { bool v = !atomic_load(&gKeepBuiltinMic); atomic_store(&gKeepBuiltinMic, v); [self.d setBool:v forKey:@"keepBuiltinMic"]; if (v) keepBuiltinMic(@"menu"); [self rebuildMenu]; }
 - (void)togglePowerSleep:(id)s { bool v = !atomic_load(&gPowerSleep); atomic_store(&gPowerSleep, v); [self.d setBool:v forKey:@"powerSleep"]; [self rebuildMenu]; }
 - (void)rescan:(id)s { [self startDevices]; [self checkTrust:NO]; [self rebuildMenu]; }
 - (void)openAX:(id)s {
