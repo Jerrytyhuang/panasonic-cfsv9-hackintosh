@@ -17,8 +17,8 @@
 //
 // Microphone: when a Bluetooth headset becomes the default input, macOS switches it to the hands-free
 // profile (HFP: mono, 8/16 kHz) as soon as any app opens the microphone, so music sounds like a phone
-// call. CircleScroll keeps the built-in microphone as the default input whenever the default input
-// turns into a Bluetooth device (menu item, on by default). Output stays on the headset in stereo.
+// call. Optionally (menu item, off by default) CircleScroll keeps the built-in microphone as the default
+// input whenever it turns into a Bluetooth device, so the headset is used for playback only, in stereo.
 //
 // Build: sh build.sh   (needs Command Line Tools: xcode-select --install)
 
@@ -410,7 +410,7 @@ static atomic_bool gBTSleepOff = true;   // menu: turn Bluetooth off during slee
 
 // ------------------------------------------------------------------ app
 // ------------------------------------------------------------------ microphone: keep built-in input
-static atomic_bool gKeepBuiltinMic = true; // menu: never use a Bluetooth headset as the default input
+static atomic_bool gKeepBuiltinMic = false; // menu: never use a Bluetooth headset as the default input
 
 static AudioObjectPropertyAddress audioAddr(AudioObjectPropertySelector sel, AudioObjectPropertyScope scope) {
     AudioObjectPropertyAddress a = { sel, scope, kAudioObjectPropertyElementMain };
@@ -520,7 +520,7 @@ static void pmCallback(void *ref, io_service_t svc, natural_t type, void *arg) {
 
 - (void)applicationDidFinishLaunching:(NSNotification *)n {
     [self.d registerDefaults:@{@"enabled": @YES, @"reverse": @NO, @"ppd": @3.0, @"ring": @0.28, @"powerSleep": @YES,
-                               @"btSleepOff": @YES, @"keepBuiltinMic": @YES}];
+                               @"btSleepOff": @YES, @"keepBuiltinMic": @NO}];
     atomic_store(&gKeepBuiltinMic, [self.d boolForKey:@"keepBuiltinMic"]);
     atomic_store(&gPowerSleep, [self.d boolForKey:@"powerSleep"]);
     atomic_store(&gBTSleepOff, [self.d boolForKey:@"btSleepOff"]);
@@ -709,7 +709,7 @@ static NSString *L(NSString *zh, NSString *ja, NSString *en) {
     [m addItem:NSMenuItem.separatorItem];
     [self add:m title:L(@"撥電源開關進入睡眠", @"電源スライドスイッチでスリープ", @"Power slide switch puts Mac to sleep") action:@selector(togglePowerSleep:) tag:0 on:atomic_load(&gPowerSleep)];
     [self add:m title:L(@"睡眠時暫時關閉藍牙（避免喚醒後失效）", @"スリープ中は Bluetooth をオフ（復帰後の不具合対策）", @"Turn Bluetooth off during sleep (fixes Bluetooth after wake)") action:@selector(toggleBTSleep:) tag:0 on:atomic_load(&gBTSleepOff)];
-    [self add:m title:L(@"藍牙耳機只用來播放，麥克風用內建（保持立體聲）", @"Bluetooth ヘッドホンは再生のみ、マイクは内蔵を使う（ステレオを維持）", @"Bluetooth headphones for playback only, use the built-in mic (keeps stereo)") action:@selector(toggleKeepMic:) tag:0 on:atomic_load(&gKeepBuiltinMic)];
+    [self add:m title:L(@"藍牙耳機只用來播放，麥克風改用內建（一直保持立體聲）", @"Bluetooth ヘッドホンは再生のみ、マイクは内蔵を使う（常にステレオ）", @"Bluetooth headphones for playback only, use the built-in mic (always stereo)") action:@selector(toggleKeepMic:) tag:0 on:atomic_load(&gKeepBuiltinMic)];
     [self add:m title:L(@"登入時自動啟動", @"ログイン時に起動", @"Launch at login") action:@selector(toggleLogin:) tag:0 on:[self agentInstalled]];
     if (!self.trusted) [self add:m title:L(@"打開「輔助使用」設定…", @"「アクセシビリティ」設定を開く…", @"Open Accessibility settings…") action:@selector(openAX:) tag:0 on:NO];
     [self add:m title:L(@"重新偵測觸控板", @"タッチパッドを再検出", @"Rescan touchpad") action:@selector(rescan:) tag:0 on:NO];

@@ -69,7 +69,7 @@ cat > "$W/res/en.lproj/welcome.html" <<EOF
 <ul>
 <li>Start a circle on the <b>outer ring</b> of the touchpad: clockwise scrolls down, counter-clockwise scrolls up. The cursor stays still while scrolling.</li>
 <li>The <b>power slide switch</b> puts the Mac to sleep.</li>
-<li>Keeps the <b>built-in microphone</b> as the input when Bluetooth headphones connect, so they stay in stereo instead of dropping to hands-free (mono) quality.</li>
+<li>Optional (menu, off by default): keep the <b>built-in microphone</b> as the input so Bluetooth headphones always stay in stereo instead of dropping to hands-free (mono) quality while an app uses the mic.</li>
 <li>Menu bar icon <b>◎</b>: sensitivity, ring width, reverse direction, launch at login.</li>
 </ul>
 <p><b>Requires</b> the VoodooRMI (RMII2C) touchpad driver from this project's OpenCore EFI.</p>
@@ -82,7 +82,7 @@ cat > "$W/res/ja.lproj/welcome.html" <<EOF
 <ul>
 <li>タッチパッドの<b>外周リング</b>から円を描くとスクロールします。時計回りで下へ、反時計回りで上へ。スクロール中はカーソルが動きません。</li>
 <li><b>電源スライドスイッチ</b>で Mac をスリープします。</li>
-<li>Bluetooth ヘッドホンを接続しても入力は<b>内蔵マイク</b>のままにし、ハンズフリー（モノラル）音質に落ちずステレオを保ちます。</li>
+<li>オプション（メニュー、既定はオフ）：入力を<b>内蔵マイク</b>のままにし、アプリがマイクを使っても Bluetooth ヘッドホンをハンズフリー（モノラル）に落とさずステレオに保ちます。</li>
 <li>メニューバーのアイコン <b>◎</b> から感度・リングの幅・逆方向・ログイン時に起動を設定できます。</li>
 </ul>
 <p>このプロジェクトの OpenCore EFI に含まれるタッチパッドドライバ VoodooRMI（RMII2C）が<b>必要</b>です。</p>
@@ -95,7 +95,7 @@ cat > "$W/res/zh_TW.lproj/welcome.html" <<EOF
 <ul>
 <li>從觸控板<b>外圈</b>開始畫圈即可捲動：順時針往下、逆時針往上，捲動時游標不會移動。</li>
 <li>撥動<b>電源滑動開關</b>即可讓 Mac 進入睡眠。</li>
-<li>接上藍牙耳機時，麥克風維持用<b>內建麥克風</b>，耳機保持立體聲，不會掉成通話用的單聲道音質。</li>
+<li>選用（選單，預設關閉）：麥克風改用<b>內建麥克風</b>，即使有 App 在用麥克風，藍牙耳機也一直保持立體聲，不會掉成通話用的單聲道。</li>
 <li>選單列圖示 <b>◎</b>：可調靈敏度、外圈寬度、反向、登入時自動啟動。</li>
 </ul>
 <p><b>需要</b>本專案 OpenCore EFI 中的觸控板驅動 VoodooRMI（RMII2C）。</p>

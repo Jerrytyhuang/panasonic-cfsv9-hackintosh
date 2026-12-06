@@ -3,7 +3,7 @@
 #   sh build.sh                    build + install for this user
 #   sh build.sh --app-only <dir>   build + sign only, copy CircleScroll.app into <dir> (used by package.sh)
 set -e
-VERSION=1.3
+VERSION=1.3.1
 SRC="$(cd "$(dirname "$0")" && pwd)/CircleScroll.m"
 
 if ! xcode-select -p >/dev/null 2>&1; then
