@@ -1161,7 +1161,7 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>-v keepsyms=1 debug=0x100 -btlfxallowanyaddr -btleadv</string>
+				<string>-v keepsyms=1 debug=0x100 -btlfxallowanyaddr -btleadv -btlfxa2dpcheck unfairgva=4</string>
 				<key>csr-active-config</key>
 				<data>
 				AAAAAA==

@@ -63,7 +63,7 @@ sudo sh /Volumes/MACOS15/install_internal_efi.sh
 ### 3-2 Wi-Fi 與 AirDrop
 - **AirDrop 可以用了（beta）**：EFI 預設使用 **[ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 0.7.0-beta.2（Sequoia 版）**，這是 AirportItlwm 的分支，加上 AirDrop 需要的 AWDL；同時搭配 **BTLEAdvFixup 0.9.11**，讓 Intel 藍牙能發出 AirDrop 的 LE 廣播。
   - 本機實測（AX201、15.8.3 24H241）：iPhone → Mac、Mac → iPhone 都成功，AirDrop 頻道 149，睡眠喚醒後 Wi-Fi、藍牙、AirDrop 都正常。專案說明裡接力、共用剪貼板也能用；隨航、通用控制透過 Wi-Fi 不能用。
-  - 設定：`IntelBTPatcher.kext` 必須停用（和 BTLEAdvFixup hook 同一個函式，同時載入會 panic），boot-args 加 `-btleadv`，載入順序為 IntelBluetoothFirmware → BlueToolFixup → BTLEAdvFixup。
+  - 設定：`IntelBTPatcher.kext` 必須停用（和 BTLEAdvFixup hook 同一個函式，同時載入會 panic），boot-args 加 `-btleadv`（另有 `-btlfxa2dpcheck`、`unfairgva=4`，見下方 Apple Music），載入順序為 IntelBluetoothFirmware → BlueToolFixup → BTLEAdvFixup。
   - AirDrop 需要 Mac 連著 Wi-Fi；AirDrop 監聽運作時一般 Wi-Fi 會稍微慢一點。
   - ⚠️ **更新 macOS 前**：先把 boot-args 的 `-btleadv` 拿掉開一次機再更新（`sudo sh /Volumes/MACOS15/btleadv.sh off`），否則增量更新可能失敗；更新後確認新版本在 ForbiddenItlwm 的支援清單裡再加回來（`btleadv.sh on`）。完整步驟見 3-7。
   - 這是 beta 的核心驅動，作者聲明大部分程式碼由 AI 輔助撰寫。驅動以 GPL-2.0、BTLEAdvFixup 以 GPL-3.0 授權，原始碼見上方連結的 `v0.7.0-beta.2` tag。
@@ -172,10 +172,11 @@ Wi-Fi／藍牙驅動（ForbiddenItlwm、BTLEAdvFixup、AirportItlwm）只支援 
 | 觸控板不動 | 外接滑鼠先裝完；確認 SSDT-XOSI 與 `_OSI→XOSI` 補丁都啟用；`ioreg -rc VoodooI2CDeviceNub` 看 `TPD0` 下是 `RMII2C`（正常）或 `VoodooI2CHIDDevice`（備援） |
 | 觸控板只能移游標、沒有雙指捲動／手勢 | 代表 RMII2C 沒接上、退回 VoodooI2CHID 滑鼠模式。確認 config 中 `VoodooRMI.kext`、`VoodooRMI…/VoodooInput.kext`、`RMII2C.kext` 都是 `Enabled=true`，且 `VoodooI2C…/VoodooInput.kext` 為 `false`（同時只能載入一份 VoodooInput） |
 | 安裝到一半 "An error occurred..." | 磁碟工具程式確認目標為 APFS；改用腳本選項 2（startosinstall） |
+| Apple Music 串流停在 0:00、AirPods 一播就斷線 | boot-args 要有 `unfairgva=4`（FairPlay 不走 Intel ME）和 `-btlfxa2dpcheck`（需要 BlueToolFixup 2.7.3 以上），確認：`nvram boot-args` |
 | 想回到乾淨狀態 | OpenCore 選單按空白鍵 → Reset NVRAM |
 
 ## EFI 內容摘要
 - **ACPI**：SSDT-PLUG、SSDT-EC-USBX-LAPTOP（保留真 EC0）、SSDT-AWAC-DISABLE、SSDT-PMC、SSDT-PNLF、SSDT-SBUS-MCHC、SSDT-XOSI ＋ `_OSI→XOSI` 補丁、SSDT-S3、SSDT-GPRW ＋ `GPRW→XPRW`、SSDT-ECSLEEP ＋ `_PTS→ZPTS`／`_WAK→ZWAK`
-- **Kexts**：Lilu、VirtualSMC(+Processor/Battery)、WhateverGreen、AppleALC、ECEnabler、NVMeFix、IntelMausi、ForbiddenItlwm 0.7.0-beta.2（AirportItlwm 2.4.0、itlwm 停用作為備援）、IntelBluetoothFirmware、BlueToolFixup、BTLEAdvFixup 0.9.11（IntelBTPatcher 停用）、VoodooPS2(僅鍵盤)、VoodooI2C(+GPIO/Services)、VoodooRMI 1.4.3(+VoodooInput/RMII2C，觸控板多點觸控)、VoodooI2CHID（備援，滑鼠模式）、BrightnessKeys、USBMap
+- **Kexts**：Lilu、VirtualSMC(+Processor/Battery)、WhateverGreen、AppleALC、ECEnabler、NVMeFix、IntelMausi、ForbiddenItlwm 0.7.0-beta.2（AirportItlwm 2.4.0、itlwm 停用作為備援）、IntelBluetoothFirmware、BlueToolFixup 2.7.3、BTLEAdvFixup 0.9.11（IntelBTPatcher 停用）、VoodooPS2(僅鍵盤)、VoodooI2C(+GPIO/Services)、VoodooRMI 1.4.3(+VoodooInput/RMII2C，觸控板多點觸控)、VoodooI2CHID（備援，滑鼠模式）、BrightnessKeys、USBMap
 - **USBMap**（依 Panasonic ACPI `_UPC` 與實機裝置位置產生，共 9 port）：HS01/SS01、HS03/SS03、HS04/SS04（三個 USB-A）、HS02（USB-C 的 USB2）、HS06（鏡頭）、HS10（藍牙）
 - **iGPU**：platform-id `0900A53E`、device-id `9B3E0000`、stolenmem 19MB、con2 = HDMI（BusID 0x02 + LSPCON）、背光暫存器修正

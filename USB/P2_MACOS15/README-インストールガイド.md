@@ -64,7 +64,7 @@ sudo sh /Volumes/MACOS15/install_internal_efi.sh
 ### 3-2 Wi-Fi と AirDrop
 - **AirDrop が使えます（beta）**：EFI は既定で **[ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 0.7.0-beta.2（Sequoia 版）**を使います。AirportItlwm のフォークで、AirDrop に必要な AWDL を追加したものです。あわせて **BTLEAdvFixup 0.9.11** で Intel Bluetooth から AirDrop の LE アドバタイズを出せるようにしています。
   - 本機で確認済み（AX201、15.8.3 24H241）：iPhone → Mac、Mac → iPhone とも成功、AirDrop チャンネル 149、スリープ復帰後も Wi-Fi・Bluetooth・AirDrop は正常。プロジェクトの説明では Handoff とユニバーサルクリップボードも動作し、Wi-Fi 経由の Sidecar／ユニバーサルコントロールは非対応です。
-  - 設定：`IntelBTPatcher.kext` は必ず無効にします（BTLEAdvFixup と同じ関数をフックするため、両方読み込むとパニックします）。boot-args に `-btleadv`、読み込み順は IntelBluetoothFirmware → BlueToolFixup → BTLEAdvFixup。
+  - 設定：`IntelBTPatcher.kext` は必ず無効にします（BTLEAdvFixup と同じ関数をフックするため、両方読み込むとパニックします）。boot-args に `-btleadv`（ほかに `-btlfxa2dpcheck`、`unfairgva=4`。下の Apple Music を参照）、読み込み順は IntelBluetoothFirmware → BlueToolFixup → BTLEAdvFixup。
   - AirDrop には Mac が Wi-Fi に接続している必要があります。AirDrop の待ち受け中は通常の Wi-Fi が少し遅くなります。
   - ⚠️ **macOS をアップデートする前に**：boot-args から `-btleadv` を外して一度起動してからアップデートしてください（`sudo sh /Volumes/MACOS15/btleadv.sh off`）。そのままだと差分アップデートが失敗することがあります。アップデート後、新しいビルドが ForbiddenItlwm の対応リストにあることを確認してから戻します（`btleadv.sh on`）。詳しい手順は 3-7 を参照してください。
   - beta のカーネルドライバで、作者はコードの大部分を AI の支援で書いたと明記しています。ドライバは GPL-2.0、BTLEAdvFixup は GPL-3.0 で、ソースは上記リンクの `v0.7.0-beta.2` タグにあります。
@@ -172,10 +172,11 @@ Wi-Fi／Bluetooth ドライバ（ForbiddenItlwm、BTLEAdvFixup、AirportItlwm）
 | タッチパッドが動かない | まず外付けマウスでインストールを終える。SSDT-XOSI と `_OSI→XOSI` パッチが両方有効か確認。`ioreg -rc VoodooI2CDeviceNub` で `TPD0` の下が `RMII2C`（正常）か `VoodooI2CHIDDevice`（バックアップ）か確認 |
 | カーソルは動くが 2 本指スクロール／ジェスチャーが使えない | RMII2C が接続されず、VoodooI2CHID のマウスモードになっています。config で `VoodooRMI.kext`、`VoodooRMI…/VoodooInput.kext`、`RMII2C.kext` がすべて `Enabled=true`、`VoodooI2C…/VoodooInput.kext` が `false` か確認（VoodooInput は同時に 1 つしか読み込めません） |
 | インストール途中で "An error occurred..." | ディスクユーティリティでインストール先が APFS か確認。スクリプトのオプション 2（startosinstall）を使う |
+| Apple Music のストリーミングが 0:00 で止まる／再生すると AirPods が切断される | boot-args に `unfairgva=4`（FairPlay が Intel ME を使わない）と `-btlfxa2dpcheck`（BlueToolFixup 2.7.3 以降が必要）があるか `nvram boot-args` で確認 |
 | きれいな状態に戻したい | OpenCore のメニューでスペースキー → Reset NVRAM |
 
 ## EFI の内容
 - **ACPI**：SSDT-PLUG、SSDT-EC-USBX-LAPTOP（本物の EC0 を残す）、SSDT-AWAC-DISABLE、SSDT-PMC、SSDT-PNLF、SSDT-SBUS-MCHC、SSDT-XOSI ＋ `_OSI→XOSI` パッチ、SSDT-S3、SSDT-GPRW ＋ `GPRW→XPRW`、SSDT-ECSLEEP ＋ `_PTS→ZPTS`／`_WAK→ZWAK`
-- **Kexts**：Lilu、VirtualSMC（+Processor/Battery）、WhateverGreen、AppleALC、ECEnabler、NVMeFix、IntelMausi、ForbiddenItlwm 0.7.0-beta.2（AirportItlwm 2.4.0・itlwm は無効化してバックアップ）、IntelBluetoothFirmware、BlueToolFixup、BTLEAdvFixup 0.9.11（IntelBTPatcher は無効）、VoodooPS2（キーボードのみ）、VoodooI2C（+GPIO/Services）、VoodooRMI 1.4.3（+VoodooInput/RMII2C、タッチパッドのマルチタッチ）、VoodooI2CHID（バックアップ、マウスモード）、BrightnessKeys、USBMap
+- **Kexts**：Lilu、VirtualSMC（+Processor/Battery）、WhateverGreen、AppleALC、ECEnabler、NVMeFix、IntelMausi、ForbiddenItlwm 0.7.0-beta.2（AirportItlwm 2.4.0・itlwm は無効化してバックアップ）、IntelBluetoothFirmware、BlueToolFixup 2.7.3、BTLEAdvFixup 0.9.11（IntelBTPatcher は無効）、VoodooPS2（キーボードのみ）、VoodooI2C（+GPIO/Services）、VoodooRMI 1.4.3（+VoodooInput/RMII2C、タッチパッドのマルチタッチ）、VoodooI2CHID（バックアップ、マウスモード）、BrightnessKeys、USBMap
 - **USBMap**（Panasonic の ACPI `_UPC` と実機のデバイス位置から作成、計 9 ポート）：HS01/SS01、HS03/SS03、HS04/SS04（USB-A × 3）、HS02（USB-C の USB2）、HS06（カメラ）、HS10（Bluetooth）
 - **iGPU**：platform-id `0900A53E`、device-id `9B3E0000`、stolenmem 19MB、con2 = HDMI（BusID 0x02 + LSPCON）、バックライトレジスタの修正

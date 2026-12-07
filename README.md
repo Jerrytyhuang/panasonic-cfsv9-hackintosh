@@ -42,7 +42,8 @@ OpenCore 1.0.8 · macOS 15.8.3 · SMBIOS `MacBookPro16,2` · [Releases](https://
 | AirDrop | ✅ beta | ForbiddenItlwm＋BTLEAdvFixup，雙向實測成功、睡眠喚醒後正常。更新 macOS 前先拿掉 `-btleadv`（見[更新 macOS](#更新-macos)） |
 | 共用剪貼板 | ✅ | iPhone ↔ Mac 雙向複製貼上實測可用 |
 | AirPods 自動切換裝置 | ✅ | AirPods Pro 設定、iPhone ↔ Mac 自動切換、來電時切到 iPhone、通話結束後回到 Mac 繼續播放，都實測可用 |
-| 藍牙 | ✅ | IntelBluetoothFirmware 2.4.0＋BlueToolFixup＋BTLEAdvFixup（取代 IntelBTPatcher），以及 NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
+| 藍牙 | ✅ | IntelBluetoothFirmware 2.4.0＋BlueToolFixup 2.7.3（`-btlfxa2dpcheck`）＋BTLEAdvFixup（取代 IntelBTPatcher），以及 NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
+| Apple Music（串流、藍牙耳機） | ✅ | `unfairgva=4` 讓 FairPlay 不走 Intel ME 硬體金鑰交換；`-btlfxa2dpcheck` 修正 AirPods 一播 Apple Music 就斷線。Cisco 耳機實測可播 |
 | 有線網路、電池、背光、USB（9 port）、CPU 電源管理 | ✅ | |
 | 音效 | ✅ | AppleALC `layout-id = 13`（喇叭在 node 0x14；layout 3 沒聲音） |
 | 觸控板 | ✅ | VoodooRMI 1.4.3（RMII2C）：多點觸控、輕點點按、雙指捲動 |
@@ -113,6 +114,7 @@ OpenCore 1.0.8 · macOS 15.8.3 · SMBIOS `MacBookPro16,2` · [Releases](https://
 - **睡眠**：BIOS 只支援 Modern Standby（S0ix），沒有 `_S3_`。SSDT-S3 補上 S3；SSDT-GPRW 搭配 `GPRW→XPRW` 補丁，防止 GPE 0x6D 讓電腦立刻醒來；SSDT-ECSLEEP 搭配 `_PTS/_WAK` 改名，比照 Windows 寫入 EC54。
 - **藍牙**：缺少上述兩個 NVRAM 值時，bluetoothd 會以 `OI_HciIfc_Init_USB -- Initialization failed` 失敗，並每 17 秒崩潰一次。
 - **觸控板**：SYNA0102 沒有 Precision Touchpad 介面，VoodooI2CHID 只能把它當單點滑鼠，必須用 VoodooRMI。
+- **Apple Music**：串流歌曲停在 0:00，是 FairPlay 在本機產生金鑰請求時失敗（`ckb_createRequestData … err -15842`）。Intel 內顯的 VA 模組（`AppleIntelCFLGraphicsVAME`）會透過 Intel ME 做硬體金鑰交換，Comet Lake 的 ME 無法完成，也不會改用軟體。WhateverGreen 的 `unfairgva=4` 讓播放改走不需要 ME 的路徑。另外，Intel 藍牙在建立 A2DP 時讀不到藍牙時鐘，AirPods 會斷線再重連，用 BlueToolFixup 2.7.3 的 `-btlfxa2dpcheck` 修正。
 - **HiDPI**：framebuffer 已有 2x 模式，但 WindowServer 把這片內建面板的 density 2.0 模式全部標成不可用（CGError 1007）。
 
 ### 目錄
@@ -152,7 +154,8 @@ OpenCore で Panasonic Let's note CF-SV9 に macOS 15 Sequoia をインストー
 | AirDrop | ✅ beta | ForbiddenItlwm＋BTLEAdvFixup。双方向で動作確認、スリープ復帰後も正常。macOS アップデート前に `-btleadv` を外すこと（[macOS のアップデート](#macos-のアップデート)を参照） |
 | ユニバーサルクリップボード | ✅ | iPhone ↔ Mac の双方向コピー＆ペーストを確認済み |
 | AirPods の自動切り替え | ✅ | AirPods Pro の設定、iPhone ↔ Mac の自動切り替え、着信時の iPhone への切り替え、通話後の Mac での再生再開を確認済み |
-| Bluetooth | ✅ | IntelBluetoothFirmware 2.4.0＋BlueToolFixup＋BTLEAdvFixup（IntelBTPatcher の代わり）、NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
+| Bluetooth | ✅ | IntelBluetoothFirmware 2.4.0＋BlueToolFixup 2.7.3（`-btlfxa2dpcheck`）＋BTLEAdvFixup（IntelBTPatcher の代わり）、NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
+| Apple Music（ストリーミング、Bluetooth ヘッドホン） | ✅ | `unfairgva=4` で FairPlay が Intel ME のハードウェア鍵交換を使わないようにします。`-btlfxa2dpcheck` で Apple Music 再生時に AirPods が切断される問題を修正。Cisco ヘッドセットで再生を確認済み |
 | 有線 LAN、バッテリー、バックライト、USB（9 ポート）、CPU 電源管理 | ✅ | |
 | サウンド | ✅ | AppleALC `layout-id = 13`（スピーカーは node 0x14。layout 3 では音が出ません） |
 | タッチパッド | ✅ | VoodooRMI 1.4.3（RMII2C）：マルチタッチ、タップでクリック、2 本指スクロール |
@@ -223,6 +226,7 @@ OpenCore で Panasonic Let's note CF-SV9 に macOS 15 Sequoia をインストー
 - **スリープ**：BIOS は Modern Standby（S0ix）のみで、`_S3_` がありません。SSDT-S3 で S3 を追加しました。SSDT-GPRW と `GPRW→XPRW` パッチで、GPE 0x6D によってすぐ復帰してしまうのを防ぎます。SSDT-ECSLEEP と `_PTS/_WAK` のリネームで、Windows と同じように EC54 に書き込みます。
 - **Bluetooth**：上記の NVRAM の値が 2 つとも無いと、bluetoothd が `OI_HciIfc_Init_USB -- Initialization failed` で失敗し、約 17 秒ごとに落ち続けます。
 - **タッチパッド**：SYNA0102 には Precision Touchpad インターフェースがなく、VoodooI2CHID ではシングルタッチのマウスとしてしか扱えないため、VoodooRMI が必要です。
+- **Apple Music**：ストリーミングの曲が 0:00 で止まるのは、FairPlay が鍵リクエストの作成に失敗するためです（`ckb_createRequestData … err -15842`）。Intel 内蔵 GPU の VA モジュール（`AppleIntelCFLGraphicsVAME`）が Intel ME でハードウェア鍵交換を行おうとしますが、Comet Lake の ME では完了せず、ソフトウェアにも切り替わりません。WhateverGreen の `unfairgva=4` で ME を使わない経路で再生します。また、Intel Bluetooth は A2DP 接続時に Bluetooth クロックを読めず AirPods が切断・再接続するため、BlueToolFixup 2.7.3 の `-btlfxa2dpcheck` で修正しています。
 - **HiDPI**：framebuffer には 2x モードがありますが、WindowServer がこの内蔵パネルの density 2.0 モードをすべて使用不可としています（CGError 1007）。
 
 ### ディレクトリ
@@ -262,7 +266,8 @@ macOS 15 Sequoia on the Panasonic Let's note CF-SV9 with OpenCore. The installer
 | AirDrop | ✅ beta | ForbiddenItlwm + BTLEAdvFixup; tested both ways, fine after sleep. Remove `-btleadv` before a macOS update (see [Updating macOS](#updating-macos)) |
 | Universal Clipboard | ✅ | Copy and paste between iPhone and Mac, both ways, tested |
 | AirPods automatic switching | ✅ | AirPods Pro settings, iPhone ↔ Mac automatic switching, switching to the iPhone for a call and resuming playback on the Mac afterwards: all tested |
-| Bluetooth | ✅ | IntelBluetoothFirmware 2.4.0 + BlueToolFixup + BTLEAdvFixup (replaces IntelBTPatcher), NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
+| Bluetooth | ✅ | IntelBluetoothFirmware 2.4.0 + BlueToolFixup 2.7.3 (`-btlfxa2dpcheck`) + BTLEAdvFixup (replaces IntelBTPatcher), NVRAM `bluetoothExternalDongleFailed` / `bluetoothInternalControllerInfo` |
+| Apple Music (streaming, Bluetooth headphones) | ✅ | `unfairgva=4` keeps FairPlay off the Intel ME hardware key exchange; `-btlfxa2dpcheck` stops AirPods disconnecting as soon as Apple Music plays. Playback tested on a Cisco headset |
 | Ethernet, battery, backlight, USB (9 ports), CPU power management | ✅ | |
 | Audio | ✅ | AppleALC `layout-id = 13` (speaker on node 0x14; layout 3 is silent) |
 | Touchpad | ✅ | VoodooRMI 1.4.3 (RMII2C): multitouch, tap to click, two-finger scrolling |
@@ -333,6 +338,7 @@ These Wi-Fi and Bluetooth drivers support only macOS 15 (Darwin 24). A badly han
 - **Sleep**: the BIOS supports only Modern Standby (S0ix) and has no `_S3_`. SSDT-S3 adds S3. SSDT-GPRW with a `GPRW→XPRW` patch stops GPE 0x6D from waking the Mac right after it sleeps. SSDT-ECSLEEP with `_PTS`/`_WAK` renames writes EC54 the same way Windows does.
 - **Bluetooth**: without the two NVRAM keys above, bluetoothd fails with `OI_HciIfc_Init_USB -- Initialization failed` and crash-loops every ~17 s.
 - **Touchpad**: the SYNA0102 has no Precision Touchpad interface, so VoodooI2CHID can only drive it as a single-touch mouse; VoodooRMI is required.
+- **Apple Music**: streamed songs stuck at 0:00 because FairPlay failed to create the key request (`ckb_createRequestData … err -15842`). The Intel iGPU's VA module (`AppleIntelCFLGraphicsVAME`) tries a hardware key exchange through the Intel ME, which the Comet Lake ME cannot complete, and it does not fall back to software. WhateverGreen's `unfairgva=4` plays through a path that does not need the ME. Separately, Intel Bluetooth cannot answer the Bluetooth clock read when an A2DP link starts, so AirPods disconnected and reconnected; BlueToolFixup 2.7.3 with `-btlfxa2dpcheck` fixes that.
 - **HiDPI**: the framebuffer provides the 2x modes, but WindowServer marks every density 2.0 mode for this built-in panel as unusable (CGError 1007).
 
 ### Repository layout
