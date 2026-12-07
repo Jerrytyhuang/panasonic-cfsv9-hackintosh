@@ -95,11 +95,11 @@ HDMI 已可使用（實測 1920×1080 螢幕）。這台的 HDMI 口在 **connec
 - 判斷方式：插耳機若有聲音、喇叭沒有 → 喇叭 node 不對，換 layout；耳機也沒聲音 → 檢查「系統設定 → 聲音 → 輸出」是否選到內建喇叭。
 
 ### 3-5 轉圈捲動（CircleScroll）
-**最簡單：用安裝包。** 從 [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) 下載 `CircleScroll-1.2.pkg`。安裝包沒有 Apple 開發者簽章，macOS 15 也已經不能用「右鍵 → 打開」略過 Gatekeeper，所以要這樣開：
+**最簡單：用安裝包。** 從 [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) 下載 `CircleScroll-1.4.pkg`。安裝包沒有 Apple 開發者簽章，macOS 15 也已經不能用「右鍵 → 打開」略過 Gatekeeper，所以要這樣開：
 1. 點兩下 pkg，出現「無法打開」的警告時按「完成」。
 2. 「系統設定 → 隱私權與安全性」捲到最下面的「安全性」，按 pkg 旁邊的「**強制打開**」並輸入密碼（被擋下後約一小時內才會出現）。
 3. 確認視窗再按一次「強制打開」，照安裝程式完成。
-（或先在終端機執行 `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.2.pkg`，之後點兩下就能安裝。）
+（或先在終端機執行 `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.4.pkg`，之後點兩下就能安裝。）
 
 會安裝到 `/Applications/CircleScroll.app`、設定登入時啟動並直接執行，接著做下面第 3 步。安裝包可用 `sh PostInstall/CircleScroll/package.sh` 自己產生。
 
@@ -114,6 +114,15 @@ HDMI 已可使用（實測 1920×1080 螢幕）。這台的 HDMI 口在 **connec
 4. 選單列出現 `◎`。一根手指從**觸控板外圈**開始沿著圓轉：順時針往下捲、逆時針往上捲（可在選單「反向」）。轉超過約 10° 才會進入捲動，捲動時游標會固定不動；中間區域照常移動游標，雙指捲動也照常可用。
 5. 選單可調靈敏度（低/中/高/極高）、外圈寬度（窄/中/寬）、登入時自動啟動。選單語言跟隨系統語言（繁中／日文／英文）。
 6. 若圖示顯示 `◎?`，代表沒有抓到多點觸控裝置：觸控板必須由 **VoodooRMI（RMII2C）** 驅動。用 `ioreg -rc VoodooI2CDeviceNub` 檢查 TPD0 底下是不是 `RMII2C`；若是 `VoodooI2CHIDDevice`，觸控板只是滑鼠模式，無法轉圈捲動。`◎!` 代表還沒給「輔助使用」權限。
+
+### 3-5a 風扇（CircleScroll「風扇」選單）
+風扇由 EC 韌體控制，Macs Fan Control 這類軟體（讀寫 SMC）碰不到。EFI 裡的 **PanaFanControl.kext**（本專案自製，原始碼在 `src/PanaFanControl`）呼叫 BIOS 的 Intel DPTF 表本來就提供給作業系統的方法，不直接寫 EC：
+- **自動（原廠）**：EC 自己決定轉速，開機預設就是這個。
+- **固定 30／50／70／100%**（`EC0.TFN1._FSL`）：低於 20% 會被提高到 20%。睡眠、關機前自動恢復自動，CircleScroll 會在喚醒後重新套用。
+- **安靜風扇曲線**（`EC0.SEFM(1)`）。
+- **解除 CPU 功耗上限**（`EC0.SEPL(0)`）：CPU 能維持較高效能，但較熱、風扇較吵。
+
+CircleScroll 會記住設定；維持預設值時什麼都不送，結束 CircleScroll 時風扇恢復自動。EC 自己的過熱保護一直有效。韌體不提供實際轉速，所以 Stats 等軟體看不到 RPM。終端機可用 `fanctl`（`sh src/PanaFanControl/build.sh` 產生，需要 Xcode）：`fanctl`、`fanctl 70`、`fanctl auto`、`fanctl curve 1`、`fanctl limit 0`。選單顯示「PanaFanControl.kext 未載入」時，確認 config.plist 的 `Kernel → Add` 有 `PanaFanControl.kext` 而且 `Enabled=true`。
 
 ### 3-5b HiDPI（文字太小）
 面板是 12.1" 1920×1200，預設以 1:1 顯示，文字很小。
@@ -177,6 +186,6 @@ Wi-Fi／藍牙驅動（ForbiddenItlwm、BTLEAdvFixup、AirportItlwm）只支援 
 
 ## EFI 內容摘要
 - **ACPI**：SSDT-PLUG、SSDT-EC-USBX-LAPTOP（保留真 EC0）、SSDT-AWAC-DISABLE、SSDT-PMC、SSDT-PNLF、SSDT-SBUS-MCHC、SSDT-XOSI ＋ `_OSI→XOSI` 補丁、SSDT-S3、SSDT-GPRW ＋ `GPRW→XPRW`、SSDT-ECSLEEP ＋ `_PTS→ZPTS`／`_WAK→ZWAK`
-- **Kexts**：Lilu、VirtualSMC(+Processor/Battery)、WhateverGreen、AppleALC、ECEnabler、NVMeFix、IntelMausi、ForbiddenItlwm 0.7.0-beta.2（AirportItlwm 2.4.0、itlwm 停用作為備援）、IntelBluetoothFirmware、BlueToolFixup 2.7.3、BTLEAdvFixup 0.9.11（IntelBTPatcher 停用）、VoodooPS2(僅鍵盤)、VoodooI2C(+GPIO/Services)、VoodooRMI 1.4.3(+VoodooInput/RMII2C，觸控板多點觸控)、VoodooI2CHID（備援，滑鼠模式）、BrightnessKeys、USBMap
+- **Kexts**：Lilu、VirtualSMC(+Processor/Battery)、WhateverGreen、AppleALC、ECEnabler、NVMeFix、IntelMausi、ForbiddenItlwm 0.7.0-beta.2（AirportItlwm 2.4.0、itlwm 停用作為備援）、IntelBluetoothFirmware、BlueToolFixup 2.7.3、BTLEAdvFixup 0.9.11（IntelBTPatcher 停用）、VoodooPS2(僅鍵盤)、VoodooI2C(+GPIO/Services)、VoodooRMI 1.4.3(+VoodooInput/RMII2C，觸控板多點觸控)、VoodooI2CHID（備援，滑鼠模式）、BrightnessKeys、USBMap、PanaFanControl（風扇，本專案自製）
 - **USBMap**（依 Panasonic ACPI `_UPC` 與實機裝置位置產生，共 9 port）：HS01/SS01、HS03/SS03、HS04/SS04（三個 USB-A）、HS02（USB-C 的 USB2）、HS06（鏡頭）、HS10（藍牙）
 - **iGPU**：platform-id `0900A53E`、device-id `9B3E0000`、stolenmem 19MB、con2 = HDMI（BusID 0x02 + LSPCON）、背光暫存器修正

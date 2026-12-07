@@ -1,9 +1,9 @@
 # Third-party components
 
-本 repo 自己寫的部分（腳本、SSDT 產生器、`USBMap.kext`、CircleScroll）以 [BSD-3-Clause](LICENSE) 授權。下列第三方元件維持各自原本的授權，授權全文在 [`licenses/`](licenses/)。
-このリポジトリ独自の部分（スクリプト、SSDT ジェネレータ、`USBMap.kext`、CircleScroll）は [BSD-3-Clause](LICENSE) です。以下のサードパーティ製コンポーネントはそれぞれ元のライセンスに従います。全文は [`licenses/`](licenses/) にあります。
+本 repo 自己寫的部分（腳本、SSDT 產生器、`USBMap.kext`、CircleScroll、`PanaFanControl.kext`）以 [BSD-3-Clause](LICENSE) 授權。下列第三方元件維持各自原本的授權，授權全文在 [`licenses/`](licenses/)。
+このリポジトリ独自の部分（スクリプト、SSDT ジェネレータ、`USBMap.kext`、CircleScroll、`PanaFanControl.kext`）は [BSD-3-Clause](LICENSE) です。以下のサードパーティ製コンポーネントはそれぞれ元のライセンスに従います。全文は [`licenses/`](licenses/) にあります。
 
-The original parts of this repository (scripts, SSDT generators, `USBMap.kext`, CircleScroll) are licensed under [BSD-3-Clause](LICENSE). The third-party components below are redistributed unmodified, as binaries, under their own licenses; full texts are in [`licenses/`](licenses/). The source code for each one is at the tag or commit linked in the Source column.
+The original parts of this repository (scripts, SSDT generators, `USBMap.kext`, CircleScroll, `PanaFanControl.kext`) are licensed under [BSD-3-Clause](LICENSE). The third-party components below are redistributed unmodified, as binaries, under their own licenses; full texts are in [`licenses/`](licenses/). The source code for each one is at the tag or commit linked in the Source column.
 
 ## In the EFI (`USB/P1_OPENCORE/EFI`, `CF-SV9-OpenCore-1.0.8-EFI.zip`)
 
@@ -31,6 +31,7 @@ The original parts of this repository (scripts, SSDT generators, `USBMap.kext`, 
 | IntelBluetoothFirmware, IntelBTPatcher (disabled) | 2.4.0 | GPL-3.0 | [OpenIntelWireless/IntelBluetoothFirmware@v2.4.0](https://github.com/OpenIntelWireless/IntelBluetoothFirmware/tree/v2.4.0) | [licenses/OpenIntelWireless-IntelBluetoothFirmware.txt](licenses/OpenIntelWireless-IntelBluetoothFirmware.txt) |
 | VoodooI2C (+ VoodooGPIO, VoodooI2CServices), VoodooI2CHID | 2.9.1 | GPL-3.0 | [VoodooI2C/VoodooI2C@v2.9.1](https://github.com/VoodooI2C/VoodooI2C/tree/v2.9.1) | [licenses/VoodooI2C-VoodooI2C.txt](licenses/VoodooI2C-VoodooI2C.txt) |
 | VoodooRMI (+ RMII2C, RMISMBus) | 1.4.3 | GPL-2.0 | [VoodooSMBus/VoodooRMI@1.4.3](https://github.com/VoodooSMBus/VoodooRMI/tree/1.4.3) | [licenses/VoodooSMBus-VoodooRMI.txt](licenses/VoodooSMBus-VoodooRMI.txt) |
+| `libkmod.a` (kext start/stop glue statically linked into this repo's `PanaFanControl.kext`; kernel headers used at build time) | master | APSL-2.0 | [acidanthera/MacKernelSDK](https://github.com/acidanthera/MacKernelSDK) | [licenses/acidanthera-MacKernelSDK.txt](licenses/acidanthera-MacKernelSDK.txt) |
 
 ## Elsewhere
 

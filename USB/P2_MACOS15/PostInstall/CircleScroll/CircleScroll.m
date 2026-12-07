@@ -15,6 +15,12 @@
 // on macOS 15 bluetoothd then often crash-loops until reboot. CircleScroll turns Bluetooth off right
 // before sleep and back on a few seconds after a full wake (menu item, on by default).
 //
+// Fan: with PanaFanControl.kext (this project's EFI) the menu sets the fan through the firmware's own
+// ACPI methods: automatic (EC) or a fixed level, the alternate (quiet) fan curve, and the CPU power
+// limit. Nothing is sent while the settings are at their defaults. The kext returns the fan to
+// automatic before sleep; CircleScroll applies the saved settings again after wake and returns the
+// fan to automatic when it quits.
+//
 // Build: sh build.sh   (needs Command Line Tools: xcode-select --install)
 
 #import <Cocoa/Cocoa.h>
@@ -402,6 +408,36 @@ static BOOL loadBluetooth(void) {
 }
 static atomic_bool gBTSleepOff = true;   // menu: turn Bluetooth off during sleep
 
+// ------------------------------------------------------------------ fan (PanaFanControl.kext)
+// The kext publishes FanLevel (0 = EC automatic, else %), FanCurve (0/1) and PowerLimit (1 = on, firmware
+// default; 0 = off) and accepts the same keys through IORegistryEntrySetCFProperties.
+static NSString *const kFanLevel = @"FanLevel", *const kFanCurve = @"FanCurve", *const kPowerLimit = @"PowerLimit";
+static const int kFanLevels[] = { 0, 30, 50, 70, 100 };
+
+static io_service_t fanService(void) {
+    return IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("PanaFanControl"));
+}
+
+static long fanGet(NSString *key) {   // -1 = kext not loaded / no value
+    io_service_t s = fanService();
+    if (!s) return -1;
+    CFTypeRef v = IORegistryEntryCreateCFProperty(s, (__bridge CFStringRef)key, NULL, 0);
+    IOObjectRelease(s);
+    long out = -1;
+    if (v && CFGetTypeID(v) == CFNumberGetTypeID()) CFNumberGetValue(v, kCFNumberLongType, &out);
+    if (v) CFRelease(v);
+    return out;
+}
+
+static BOOL fanSet(NSString *key, int value) {
+    io_service_t s = fanService();
+    if (!s) return NO;
+    kern_return_t r = IORegistryEntrySetCFProperties(s, (__bridge CFDictionaryRef)@{key: @(value)});
+    IOObjectRelease(s);
+    csLog(@"fan: %@=%d -> 0x%x", key, value, r);
+    return r == KERN_SUCCESS;
+}
+
 // ------------------------------------------------------------------ app
 @interface AppDelegate : NSObject <NSApplicationDelegate>
 - (void)rebuildMenu;
@@ -435,11 +471,27 @@ static void pmCallback(void *ref, io_service_t svc, natural_t type, void *arg) {
 
 - (NSUserDefaults *)d { return NSUserDefaults.standardUserDefaults; }
 
-- (void)applicationWillTerminate:(NSNotification *)n { showCursor(); }
+- (void)applicationWillTerminate:(NSNotification *)n {
+    showCursor();
+    if (fanGet(kFanLevel) > 0) fanSet(kFanLevel, 0);   // never leave a fixed fan level behind
+}
+
+// Send the saved fan settings that differ from what the firmware currently has. With the defaults
+// (automatic, standard curve, power limit on) nothing is sent.
+- (void)applyFan:(NSString *)why {
+    if (fanGet(kFanLevel) < 0) return;
+    NSDictionary *want = @{kFanCurve: @([self.d integerForKey:@"fanCurve"]),
+                           kPowerLimit: @([self.d integerForKey:@"powerLimit"]),
+                           kFanLevel: @([self.d integerForKey:@"fanLevel"])};
+    for (NSString *k in @[kFanCurve, kPowerLimit, kFanLevel]) {
+        int v = [want[k] intValue];
+        if (fanGet(k) != v) { csLog(@"fan: apply %@ (%@)", k, why); fanSet(k, v); }
+    }
+}
 
 - (void)applicationDidFinishLaunching:(NSNotification *)n {
     [self.d registerDefaults:@{@"enabled": @YES, @"reverse": @NO, @"ppd": @3.0, @"ring": @0.28, @"powerSleep": @YES,
-                               @"btSleepOff": @YES}];
+                               @"btSleepOff": @YES, @"fanLevel": @0, @"fanCurve": @0, @"powerLimit": @1}];
     atomic_store(&gPowerSleep, [self.d boolForKey:@"powerSleep"]);
     atomic_store(&gBTSleepOff, [self.d boolForKey:@"btSleepOff"]);
     atomic_store(&gEnabled, [self.d boolForKey:@"enabled"]);
@@ -470,6 +522,7 @@ static void pmCallback(void *ref, io_service_t svc, natural_t type, void *arg) {
     else csLog(@"IORegisterForSystemPower failed");
     // Bluetooth was switched off for a sleep that never ended in a normal wake (crash, reboot): restore it
     if ([self.d boolForKey:@"btTurnedOff"]) [self restoreBluetooth:@"launch"];
+    [self applyFan:@"launch"];
     [NSTimer scheduledTimerWithTimeInterval:3 repeats:YES block:^(NSTimer *tm) {
         BOOL wasTrusted = self.trusted;
         NSUInteger hadDevices = self.devices.count;
@@ -506,7 +559,11 @@ static void pmCallback(void *ref, io_service_t svc, natural_t type, void *arg) {
 
 - (void)didWake:(NSNotification *)n {
     gLastWake = CFAbsoluteTimeGetCurrent();
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self startDevices]; });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        [self startDevices];
+        [self applyFan:@"wake"];   // the kext put the fan back to automatic before sleep
+        [self rebuildMenu];
+    });
     // full (user) wake only: dark wakes do not post this, so Bluetooth stays off through maintenance wakes
     if ([self.d boolForKey:@"btTurnedOff"])
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
@@ -626,6 +683,7 @@ static NSString *L(NSString *zh, NSString *ja, NSString *en) {
     [m addItem:NSMenuItem.separatorItem];
     [self add:m title:L(@"撥電源開關進入睡眠", @"電源スライドスイッチでスリープ", @"Power slide switch puts Mac to sleep") action:@selector(togglePowerSleep:) tag:0 on:atomic_load(&gPowerSleep)];
     [self add:m title:L(@"睡眠時暫時關閉藍牙（避免喚醒後失效）", @"スリープ中は Bluetooth をオフ（復帰後の不具合対策）", @"Turn Bluetooth off during sleep (fixes Bluetooth after wake)") action:@selector(toggleBTSleep:) tag:0 on:atomic_load(&gBTSleepOff)];
+    [m addItemWithTitle:L(@"風扇", @"ファン", @"Fan") action:nil keyEquivalent:@""].submenu = [self fanMenu];
     [self add:m title:L(@"登入時自動啟動", @"ログイン時に起動", @"Launch at login") action:@selector(toggleLogin:) tag:0 on:[self agentInstalled]];
     if (!self.trusted) [self add:m title:L(@"打開「輔助使用」設定…", @"「アクセシビリティ」設定を開く…", @"Open Accessibility settings…") action:@selector(openAX:) tag:0 on:NO];
     [self add:m title:L(@"重新偵測觸控板", @"タッチパッドを再検出", @"Rescan touchpad") action:@selector(rescan:) tag:0 on:NO];
@@ -642,6 +700,46 @@ static NSString *L(NSString *zh, NSString *ja, NSString *en) {
 - (void)toggleBTSleep:(id)s { bool v = !atomic_load(&gBTSleepOff); atomic_store(&gBTSleepOff, v); [self.d setBool:v forKey:@"btSleepOff"]; [self rebuildMenu]; }
 - (void)togglePowerSleep:(id)s { bool v = !atomic_load(&gPowerSleep); atomic_store(&gPowerSleep, v); [self.d setBool:v forKey:@"powerSleep"]; [self rebuildMenu]; }
 - (void)rescan:(id)s { [self startDevices]; [self checkTrust:NO]; [self rebuildMenu]; }
+
+- (NSMenu *)fanMenu {
+    NSMenu *f = [NSMenu new];
+    if (fanGet(kFanLevel) < 0) {
+        [f addItemWithTitle:L(@"PanaFanControl.kext 未載入", @"PanaFanControl.kext が読み込まれていません",
+                              @"PanaFanControl.kext is not loaded") action:nil keyEquivalent:@""].enabled = NO;
+        return f;
+    }
+    NSInteger level = [self.d integerForKey:@"fanLevel"];
+    for (NSUInteger i = 0; i < sizeof(kFanLevels) / sizeof(kFanLevels[0]); i++) {
+        NSString *t = kFanLevels[i] == 0 ? L(@"自動（原廠，由 EC 控制）", @"自動（標準、EC が制御）", @"Automatic (default, EC controlled)")
+                                         : [NSString stringWithFormat:L(@"固定 %d%%", @"固定 %d%%", @"Fixed %d%%"), kFanLevels[i]];
+        [self add:f title:t action:@selector(setFanLevel:) tag:i on:level == kFanLevels[i]];
+    }
+    [f addItem:NSMenuItem.separatorItem];
+    [self add:f title:L(@"安靜風扇曲線", @"静音ファンカーブ", @"Quiet fan curve") action:@selector(toggleFanCurve:) tag:0
+           on:[self.d integerForKey:@"fanCurve"] == 1];
+    [self add:f title:L(@"解除 CPU 功耗上限（效能較高、較熱）", @"CPU 電力制限を解除（高性能・高温）", @"Remove CPU power limit (faster, hotter)")
+       action:@selector(togglePowerLimit:) tag:0 on:[self.d integerForKey:@"powerLimit"] == 0];
+    return f;
+}
+
+- (void)setFanLevel:(NSMenuItem *)s {
+    int v = kFanLevels[s.tag];
+    [self.d setInteger:v forKey:@"fanLevel"];
+    fanSet(kFanLevel, v);
+    [self rebuildMenu];
+}
+- (void)toggleFanCurve:(id)s {
+    int v = [self.d integerForKey:@"fanCurve"] == 1 ? 0 : 1;
+    [self.d setInteger:v forKey:@"fanCurve"];
+    fanSet(kFanCurve, v);
+    [self rebuildMenu];
+}
+- (void)togglePowerLimit:(id)s {
+    int v = [self.d integerForKey:@"powerLimit"] == 0 ? 1 : 0;
+    [self.d setInteger:v forKey:@"powerLimit"];
+    fanSet(kPowerLimit, v);
+    [self rebuildMenu];
+}
 - (void)openAX:(id)s {
     [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"]];
 }

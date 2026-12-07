@@ -16,3 +16,4 @@ __pycache__/
 
 # release build output
 /dist/
+/src/PanaFanControl/build/

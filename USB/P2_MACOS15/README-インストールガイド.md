@@ -96,11 +96,11 @@ LSPCON を有効にしないと、モニターは認識されても画面が真�
 - 見分け方：イヤホンでは音が出てスピーカーから出ない → スピーカーの node が違うので layout を変える。イヤホンも出ない → 「システム設定 → サウンド → 出力」で内蔵スピーカーが選ばれているか確認。
 
 ### 3-5 サークルスクロール（CircleScroll）
-**いちばん簡単：インストーラを使う。** [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) から `CircleScroll-1.2.pkg` をダウンロードします。Apple の開発者署名がなく、macOS 15 では「右クリック →開く」で Gatekeeper を回避できなくなったため、次の手順で開きます：
+**いちばん簡単：インストーラを使う。** [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) から `CircleScroll-1.4.pkg` をダウンロードします。Apple の開発者署名がなく、macOS 15 では「右クリック →開く」で Gatekeeper を回避できなくなったため、次の手順で開きます：
 1. pkg をダブルクリックし、「開けません」という警告が出たら「完了」を押します。
 2. 「システム設定 → プライバシーとセキュリティ」のいちばん下の「セキュリティ」で、pkg の横の「**このまま開く**」を押してパスワードを入力します（ブロックされてから約 1 時間だけ表示されます）。
 3. 確認ダイアログでもう一度「このまま開く」を押し、インストーラの指示に従います。
-（先にターミナルで `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.2.pkg` を実行すれば、ダブルクリックでそのままインストールできます。）
+（先にターミナルで `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.4.pkg` を実行すれば、ダブルクリックでそのままインストールできます。）
 
 `/Applications/CircleScroll.app` にインストールされ、ログイン時の自動起動が設定されて、そのまま起動します。続けて下の手順 3 を行ってください。インストーラは `sh PostInstall/CircleScroll/package.sh` で自分で作成することもできます。
 
@@ -116,6 +116,15 @@ LSPCON を有効にしないと、モニターは認識されても画面が真�
 5. メニューで感度（低／中／高／最高）、外周リングの幅（狭い／標準／広い）、ログイン時に起動を設定できます。メニューの言語はシステムの言語設定（日本語・中国語・英語）に従います。
 6. アイコンが `◎?` の場合はマルチタッチデバイスが見つかっていません。タッチパッドは **VoodooRMI（RMII2C）** で動いている必要があります。`ioreg -rc VoodooI2CDeviceNub` で TPD0 の下が `RMII2C` か確認してください。`VoodooI2CHIDDevice` の場合はマウスモードなので、サークルスクロールは使えません。`◎!` はアクセシビリティの許可がまだという意味です。
 7. CircleScroll は**電源スライドスイッチでのスリープ**も担当します（下の「スリープ」参照）。メニューの「電源スライドスイッチでスリープ」でオフにできます。
+
+### 3-5a ファン（CircleScroll の「ファン」メニュー）
+ファンは EC のファームウェアが制御しており、Macs Fan Control のようなソフト（SMC を読み書きするもの）からは操作できません。EFI の **PanaFanControl.kext**（このプロジェクト独自、ソースは `src/PanaFanControl`）が、BIOS の Intel DPTF テーブルが OS 向けに用意しているメソッドを呼び出します（EC へは直接書き込みません）：
+- **自動（標準）**：EC が回転数を決めます。起動時はこの状態です。
+- **固定 30／50／70／100%**（`EC0.TFN1._FSL`）：20% 未満は 20% に引き上げます。スリープとシャットダウンの前に自動へ戻し、復帰後に CircleScroll が設定を再適用します。
+- **静音ファンカーブ**（`EC0.SEFM(1)`）。
+- **CPU 電力制限の解除**（`EC0.SEPL(0)`）：CPU が高い性能を保てますが、温度とファンの音が上がります。
+
+CircleScroll は設定を保存します。既定値のままなら何も送信せず、CircleScroll を終了するとファンは自動に戻ります。EC 自身の過熱保護は常に有効です。ファームウェアが実際の回転数を提供しないため、Stats などでは RPM を表示できません。ターミナルでは `fanctl`（`sh src/PanaFanControl/build.sh` で作成、Xcode が必要）も使えます：`fanctl`、`fanctl 70`、`fanctl auto`、`fanctl curve 1`、`fanctl limit 0`。メニューに「PanaFanControl.kext が読み込まれていません」と出る場合は、config.plist の `Kernel → Add` に `PanaFanControl.kext` があり `Enabled=true` になっているか確認してください。
 
 ### 3-5b HiDPI（文字が小さい）
 パネルは 12.1" 1920×1200 で、標準では 1:1 表示のため文字がとても小さくなります。
@@ -177,6 +186,6 @@ Wi-Fi／Bluetooth ドライバ（ForbiddenItlwm、BTLEAdvFixup、AirportItlwm）
 
 ## EFI の内容
 - **ACPI**：SSDT-PLUG、SSDT-EC-USBX-LAPTOP（本物の EC0 を残す）、SSDT-AWAC-DISABLE、SSDT-PMC、SSDT-PNLF、SSDT-SBUS-MCHC、SSDT-XOSI ＋ `_OSI→XOSI` パッチ、SSDT-S3、SSDT-GPRW ＋ `GPRW→XPRW`、SSDT-ECSLEEP ＋ `_PTS→ZPTS`／`_WAK→ZWAK`
-- **Kexts**：Lilu、VirtualSMC（+Processor/Battery）、WhateverGreen、AppleALC、ECEnabler、NVMeFix、IntelMausi、ForbiddenItlwm 0.7.0-beta.2（AirportItlwm 2.4.0・itlwm は無効化してバックアップ）、IntelBluetoothFirmware、BlueToolFixup 2.7.3、BTLEAdvFixup 0.9.11（IntelBTPatcher は無効）、VoodooPS2（キーボードのみ）、VoodooI2C（+GPIO/Services）、VoodooRMI 1.4.3（+VoodooInput/RMII2C、タッチパッドのマルチタッチ）、VoodooI2CHID（バックアップ、マウスモード）、BrightnessKeys、USBMap
+- **Kexts**：Lilu、VirtualSMC（+Processor/Battery）、WhateverGreen、AppleALC、ECEnabler、NVMeFix、IntelMausi、ForbiddenItlwm 0.7.0-beta.2（AirportItlwm 2.4.0・itlwm は無効化してバックアップ）、IntelBluetoothFirmware、BlueToolFixup 2.7.3、BTLEAdvFixup 0.9.11（IntelBTPatcher は無効）、VoodooPS2（キーボードのみ）、VoodooI2C（+GPIO/Services）、VoodooRMI 1.4.3（+VoodooInput/RMII2C、タッチパッドのマルチタッチ）、VoodooI2CHID（バックアップ、マウスモード）、BrightnessKeys、USBMap、PanaFanControl（ファン、このプロジェクト独自）
 - **USBMap**（Panasonic の ACPI `_UPC` と実機のデバイス位置から作成、計 9 ポート）：HS01/SS01、HS03/SS03、HS04/SS04（USB-A × 3）、HS02（USB-C の USB2）、HS06（カメラ）、HS10（Bluetooth）
 - **iGPU**：platform-id `0900A53E`、device-id `9B3E0000`、stolenmem 19MB、con2 = HDMI（BusID 0x02 + LSPCON）、バックライトレジスタの修正
