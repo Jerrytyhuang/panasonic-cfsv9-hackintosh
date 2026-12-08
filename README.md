@@ -28,7 +28,7 @@ OpenCore 1.0.8 · macOS 15.8.3 · SMBIOS `MacBookPro16,2` · [Releases](https://
 | 檔案 | 內容 |
 |---|---|
 | `CF-SV9-OpenCore-1.0.8-EFI.zip` | 完整 EFI（序號與 MAC 已移除），附授權檔案。**Wi-Fi 驅動已內建**：預設啟用 ForbiddenItlwm 0.7.0-beta.2＋BTLEAdvFixup 0.9.11（有 AirDrop）；AirportItlwm 2.4.0 和 itlwm 2.3.0 也在裡面，預設停用，當作備援 |
-| `CircleScroll-1.5.pkg` | 圓形觸控板轉圈捲動、電源開關睡眠、睡眠時的藍牙處理、風扇控制選單 |
+| `CircleScroll-1.5.1.pkg` | 圓形觸控板轉圈捲動、電源開關睡眠、睡眠時的藍牙處理、風扇控制選單 |
 | `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip` | 單獨的 AirportItlwm 2.4.0＋itlwm 2.3.0。EFI zip 裡已經有了，**一般安裝不用下載**；只有重建 EFI 或用在別台電腦時才需要 |
 | `ForbiddenItlwm-v0.7.0-beta.2-source.zip`、`laobamac-itlwm-7204c69-source.zip` | 上面 GPL Wi-Fi 驅動的原始碼 |
 
@@ -71,19 +71,19 @@ OpenCore 1.0.8 · macOS 15.8.3 · SMBIOS `MacBookPro16,2` · [Releases](https://
 
 ### CircleScroll（轉圈捲動）
 選單列小工具，圖示是風扇（設成固定轉速時，旁邊會顯示百分比）：
-- 一根手指從觸控板**外圈**開始畫圈就能捲動：順時針往下、逆時針往上，捲動時游標不動。
+- 一根手指從觸控板**外圈**開始畫圈就能捲動：順時針往下、逆時針往上，捲動時游標不動。只作用在內建觸控板，外接的 Apple 觸控板不受影響。
 - **撥電源滑動開關**就進入睡眠（macOS 本身會忽略這個開關）。
 - 睡眠前關閉藍牙、喚醒後再打開。
 - 選單可調靈敏度、外圈寬度、反向，並設定登入時自動啟動。選單語言跟隨系統（繁中、日文、英文）。
 - **風扇**子選單（需要 EFI 裡的 PanaFanControl.kext）：自動（原廠）或固定 30／50／70／100%、安靜風扇曲線、解除 CPU 功耗上限。設定會記住，喚醒後自動套用；維持預設值時什麼都不送。結束 CircleScroll 時風扇會恢復自動。終端機也可以用 `fanctl`（`src/PanaFanControl`）。
 
 安裝方式（安裝包沒有 Apple 開發者簽章；macOS 15 已經不能用「右鍵 → 打開」略過 Gatekeeper）：
-1. 下載 `CircleScroll-1.5.pkg`，點兩下。出現「無法打開」的警告時按「完成」。
-2. 打開「系統設定 → 隱私權與安全性」，捲到最下面的「安全性」，按「CircleScroll-1.5.pkg 已被阻擋…」旁邊的「**強制打開**」，輸入密碼。這個按鈕只在被擋下後約一小時內出現。
+1. 下載 `CircleScroll-1.5.1.pkg`，點兩下。出現「無法打開」的警告時按「完成」。
+2. 打開「系統設定 → 隱私權與安全性」，捲到最下面的「安全性」，按「CircleScroll-1.5.1.pkg 已被阻擋…」旁邊的「**強制打開**」，輸入密碼。這個按鈕只在被擋下後約一小時內出現。
 3. 確認視窗再按一次「強制打開」，照安裝程式完成安裝。
 4. 到「系統設定 → 隱私權與安全性 → 輔助使用」打開 CircleScroll。
 
-也可以在終端機先執行 `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.5.pkg`，之後點兩下就能直接安裝。原始碼在 `USB/P2_MACOS15/PostInstall/CircleScroll/`，執行 `build.sh` 可自行編譯，執行 `package.sh` 可產生安裝包。
+也可以在終端機先執行 `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.5.1.pkg`，之後點兩下就能直接安裝。原始碼在 `USB/P2_MACOS15/PostInstall/CircleScroll/`，執行 `build.sh` 可自行編譯，執行 `package.sh` 可產生安裝包。
 
 ### 更新 macOS
 這套 Wi-Fi／藍牙驅動只支援 macOS 15（Darwin 24）。更新沒處理好，Wi-Fi 和藍牙可能一起失效；如果你當初是離線安裝、手邊沒有有線網路，會很難救回來。
@@ -144,7 +144,7 @@ OpenCore で Panasonic Let's note CF-SV9 に macOS 15 Sequoia をインストー
 | ファイル | 内容 |
 |---|---|
 | `CF-SV9-OpenCore-1.0.8-EFI.zip` | EFI 一式（シリアル・MAC は削除済み）、ライセンスファイル付き。**Wi-Fi ドライバ同梱**：既定で ForbiddenItlwm 0.7.0-beta.2＋BTLEAdvFixup 0.9.11（AirDrop 対応）が有効。AirportItlwm 2.4.0 と itlwm 2.3.0 も予備として入っています（既定は無効） |
-| `CircleScroll-1.5.pkg` | 円形タッチパッドのサークルスクロール、電源スイッチでスリープ、スリープ時の Bluetooth 処理、ファン制御メニュー |
+| `CircleScroll-1.5.1.pkg` | 円形タッチパッドのサークルスクロール、電源スイッチでスリープ、スリープ時の Bluetooth 処理、ファン制御メニュー |
 | `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip` | AirportItlwm 2.4.0＋itlwm 2.3.0 の単体版。EFI の zip に同梱済みなので、**通常のインストールでは不要**です。EFI を作り直すときや他の機種で使うときだけ必要です |
 | `ForbiddenItlwm-v0.7.0-beta.2-source.zip`、`laobamac-itlwm-7204c69-source.zip` | 上記 GPL Wi-Fi ドライバのソースコード |
 
@@ -187,19 +187,19 @@ OpenCore で Panasonic Let's note CF-SV9 に macOS 15 Sequoia をインストー
 
 ### CircleScroll（サークルスクロール）
 メニューバーにファンのアイコンが表示される常駐アプリです（ファンを固定回転数にしているときは横に % を表示）：
-- タッチパッドの**外周リング**から 1 本指で円を描くとスクロールします。時計回りで下へ、反時計回りで上へ。スクロール中はカーソルが動きません。
+- タッチパッドの**外周リング**から 1 本指で円を描くとスクロールします。時計回りで下へ、反時計回りで上へ。スクロール中はカーソルが動きません。内蔵タッチパッドだけが対象で、外付けの Apple トラックパッドには影響しません。
 - **電源スライドスイッチ**でスリープします（macOS 自体はこのスイッチを無視します）。
 - スリープ前に Bluetooth をオフにし、復帰後にオンに戻します。
 - メニューで感度・リングの幅・逆方向・ログイン時に起動を設定できます。メニューの言語はシステムに従います（日本語・中国語・英語）。
 - **ファン**サブメニュー（EFI の PanaFanControl.kext が必要）：自動（標準）または固定 30／50／70／100%、静音ファンカーブ、CPU 電力制限の解除。設定は保存され、復帰後に自動で再適用されます。既定値のままなら何も送信しません。CircleScroll を終了するとファンは自動に戻ります。ターミナルからは `fanctl`（`src/PanaFanControl`）でも操作できます。
 
 インストール方法（インストーラには Apple の開発者署名がありません。macOS 15 では「右クリック →開く」で Gatekeeper を回避できなくなりました）：
-1. `CircleScroll-1.5.pkg` をダウンロードしてダブルクリックします。「開けません」という警告が出たら「完了」を押します。
-2. 「システム設定 → プライバシーとセキュリティ」を開き、いちばん下の「セキュリティ」で「“CircleScroll-1.5.pkg”は…ブロックされました」の横の「**このまま開く**」を押し、パスワードを入力します。このボタンはブロックされてから約 1 時間だけ表示されます。
+1. `CircleScroll-1.5.1.pkg` をダウンロードしてダブルクリックします。「開けません」という警告が出たら「完了」を押します。
+2. 「システム設定 → プライバシーとセキュリティ」を開き、いちばん下の「セキュリティ」で「“CircleScroll-1.5.1.pkg”は…ブロックされました」の横の「**このまま開く**」を押し、パスワードを入力します。このボタンはブロックされてから約 1 時間だけ表示されます。
 3. 確認ダイアログでもう一度「このまま開く」を押し、インストーラの指示に従います。
 4. 「システム設定 → プライバシーとセキュリティ → アクセシビリティ」で CircleScroll をオンにします。
 
-ターミナルで先に `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.5.pkg` を実行しておけば、ダブルクリックでそのままインストールできます。ソースコードは `USB/P2_MACOS15/PostInstall/CircleScroll/` にあり、`build.sh` で自分でビルド、`package.sh` でインストーラを作成できます。
+ターミナルで先に `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.5.1.pkg` を実行しておけば、ダブルクリックでそのままインストールできます。ソースコードは `USB/P2_MACOS15/PostInstall/CircleScroll/` にあり、`build.sh` で自分でビルド、`package.sh` でインストーラを作成できます。
 
 ### macOS のアップデート
 この Wi-Fi／Bluetooth ドライバは macOS 15（Darwin 24）専用です。アップデートの手順を誤ると Wi-Fi と Bluetooth が両方使えなくなることがあり、オフラインでインストールして有線 LAN もない場合は復旧が難しくなります。
@@ -260,7 +260,7 @@ macOS 15 Sequoia on the Panasonic Let's note CF-SV9 with OpenCore. The installer
 | File | Contents |
 |---|---|
 | `CF-SV9-OpenCore-1.0.8-EFI.zip` | Complete EFI (serial numbers and MAC address removed), with license files. **The Wi-Fi driver is included**: ForbiddenItlwm 0.7.0-beta.2 + BTLEAdvFixup 0.9.11 (AirDrop) are enabled by default; AirportItlwm 2.4.0 and itlwm 2.3.0 are also included, disabled, as fallbacks |
-| `CircleScroll-1.5.pkg` | Circle scrolling for the round touchpad, power-switch sleep, Bluetooth handling during sleep, fan control menu |
+| `CircleScroll-1.5.1.pkg` | Circle scrolling for the round touchpad, power-switch sleep, Bluetooth handling during sleep, fan control menu |
 | `CF-SV9-WiFi-AirportItlwm-2.4.0-Sequoia.zip` | AirportItlwm 2.4.0 + itlwm 2.3.0 on their own. The EFI zip already contains them, so **a normal install does not need this**; it is only for rebuilding the EFI or using the drivers on another machine |
 | `ForbiddenItlwm-v0.7.0-beta.2-source.zip`, `laobamac-itlwm-7204c69-source.zip` | Source code of the GPL Wi-Fi drivers above |
 
@@ -303,19 +303,19 @@ The full guide is in Traditional Chinese ([README-安裝指南.md](README-安裝
 
 ### CircleScroll (circle scrolling)
 A menu bar app with a fan icon (it shows the percentage next to it while a fixed fan level is set):
-- Put one finger on the **outer ring** of the touchpad and move it around the circle to scroll: clockwise scrolls down, counter-clockwise scrolls up. The cursor stays still while scrolling.
+- Put one finger on the **outer ring** of the touchpad and move it around the circle to scroll: clockwise scrolls down, counter-clockwise scrolls up. The cursor stays still while scrolling. Only the built-in touchpad is used; an external Apple Magic Trackpad is left alone.
 - The **power slide switch** puts the Mac to sleep (macOS itself ignores this switch).
 - Bluetooth is turned off before sleep and back on after wake.
 - The menu sets sensitivity, ring width, reverse direction and launch at login. Its language follows the system (English, Japanese, Traditional Chinese).
 - **Fan** submenu (needs PanaFanControl.kext from the EFI): automatic (default) or a fixed 30/50/70/100%, a quiet fan curve, and removing the CPU power limit. The settings are saved and applied again after wake; at the defaults nothing is sent. Quitting CircleScroll puts the fan back to automatic. From Terminal, `fanctl` (`src/PanaFanControl`) does the same.
 
 To install (the package has no Apple Developer signature, and macOS 15 no longer lets you bypass Gatekeeper with right-click → Open):
-1. Download `CircleScroll-1.5.pkg` and double-click it. When the "Not Opened" warning appears, click **Done**.
-2. Open **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to the message that CircleScroll-1.5.pkg was blocked. Enter your password. The button only appears for about an hour after the block.
+1. Download `CircleScroll-1.5.1.pkg` and double-click it. When the "Not Opened" warning appears, click **Done**.
+2. Open **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to the message that CircleScroll-1.5.1.pkg was blocked. Enter your password. The button only appears for about an hour after the block.
 3. Click **Open Anyway** again in the confirmation dialog and follow the installer.
 4. Turn on CircleScroll in **System Settings → Privacy & Security → Accessibility**.
 
-Alternatively, run `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.5.pkg` in Terminal first; the package then opens with a double-click. The source is in `USB/P2_MACOS15/PostInstall/CircleScroll/`; `build.sh` builds it and `package.sh` makes the installer.
+Alternatively, run `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.5.1.pkg` in Terminal first; the package then opens with a double-click. The source is in `USB/P2_MACOS15/PostInstall/CircleScroll/`; `build.sh` builds it and `package.sh` makes the installer.
 
 ### Updating macOS
 These Wi-Fi and Bluetooth drivers support only macOS 15 (Darwin 24). A badly handled update can break Wi-Fi and Bluetooth together, which is hard to recover from if you installed offline and have no wired network.

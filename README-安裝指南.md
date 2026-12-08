@@ -97,11 +97,11 @@ HDMI 已可使用（實測 1920×1080 螢幕）。這台的 HDMI 口在 **connec
 - 判斷方式：插耳機若有聲音、喇叭沒有 → 喇叭 node 不對，換 layout；耳機也沒聲音 → 檢查「系統設定 → 聲音 → 輸出」是否選到內建喇叭。
 
 ### 3-5 轉圈捲動（CircleScroll）
-**最簡單：用安裝包。** 從 [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) 下載 `CircleScroll-1.5.pkg`。安裝包沒有 Apple 開發者簽章，macOS 15 也已經不能用「右鍵 → 打開」略過 Gatekeeper，所以要這樣開：
+**最簡單：用安裝包。** 從 [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) 下載 `CircleScroll-1.5.1.pkg`。安裝包沒有 Apple 開發者簽章，macOS 15 也已經不能用「右鍵 → 打開」略過 Gatekeeper，所以要這樣開：
 1. 點兩下 pkg，出現「無法打開」的警告時按「完成」。
 2. 「系統設定 → 隱私權與安全性」捲到最下面的「安全性」，按 pkg 旁邊的「**強制打開**」並輸入密碼（被擋下後約一小時內才會出現）。
 3. 確認視窗再按一次「強制打開」，照安裝程式完成。
-（或先在終端機執行 `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.5.pkg`，之後點兩下就能安裝。）
+（或先在終端機執行 `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.5.1.pkg`，之後點兩下就能安裝。）
 
 會安裝到 `/Applications/CircleScroll.app`、設定登入時啟動並直接執行，接著做下面第 3 步。安裝包可用 `sh PostInstall/CircleScroll/package.sh` 自己產生。
 

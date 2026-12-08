@@ -60,6 +60,8 @@ static void (*pMTRegisterContactFrameCallback)(MTDeviceRef, MTContactCallback);
 static void (*pMTUnregisterContactFrameCallback)(MTDeviceRef, MTContactCallback);
 static void (*pMTDeviceStart)(MTDeviceRef, int);
 static void (*pMTDeviceStop)(MTDeviceRef);
+static Boolean (*pMTDeviceIsBuiltIn)(MTDeviceRef);
+static io_service_t (*pMTDeviceGetService)(MTDeviceRef);
 
 static BOOL loadMultitouch(void) {
     void *h = dlopen("/System/Library/PrivateFrameworks/MultitouchSupport.framework/MultitouchSupport", RTLD_NOW);
@@ -69,6 +71,8 @@ static BOOL loadMultitouch(void) {
     pMTUnregisterContactFrameCallback = dlsym(h, "MTUnregisterContactFrameCallback");
     pMTDeviceStart = dlsym(h, "MTDeviceStart");
     pMTDeviceStop = dlsym(h, "MTDeviceStop");
+    pMTDeviceIsBuiltIn = dlsym(h, "MTDeviceIsBuiltIn");
+    pMTDeviceGetService = dlsym(h, "MTDeviceGetService");
     return pMTDeviceCreateList && pMTRegisterContactFrameCallback && pMTDeviceStart;
 }
 
@@ -533,18 +537,44 @@ static void pmCallback(void *ref, io_service_t svc, natural_t type, void *arg) {
     }];
 }
 
+// Only the built-in touchpad: an Apple Magic Trackpad (Bluetooth/USB) must not start circle scrolling.
+// MultitouchSupport marks the VoodooRMI touchpad as built-in; as a fallback, look for VoodooInput
+// (the VoodooI2C/VoodooRMI bridge) above the device in the IOService plane.
+static BOOL isBuiltInTouchpad(MTDeviceRef dev) {
+    if (pMTDeviceIsBuiltIn && pMTDeviceIsBuiltIn(dev)) return YES;
+    if (!pMTDeviceGetService) return NO;
+    io_registry_entry_t e = pMTDeviceGetService(dev);
+    if (!e) return NO;
+    IOObjectRetain(e);
+    BOOL found = NO;
+    for (int depth = 0; e && depth < 8 && !found; depth++) {
+        found = IOObjectConformsTo(e, "VoodooInput");
+        io_registry_entry_t parent = 0;
+        if (IORegistryEntryGetParentEntry(e, kIOServicePlane, &parent) != KERN_SUCCESS) parent = 0;
+        IOObjectRelease(e);
+        e = parent;
+    }
+    if (e) IOObjectRelease(e);
+    return found;
+}
+
 - (void)startDevices {
     [self stopDevices];
     if (!loadMultitouch()) { self.devices = @[]; return; }
     CFArrayRef list = pMTDeviceCreateList();
-    NSArray *devs = list ? (__bridge_transfer NSArray *)list : @[];
+    NSArray *all = list ? (__bridge_transfer NSArray *)list : @[];
+    NSMutableArray *devs = [NSMutableArray array];
+    for (id dev in all)
+        if (isBuiltInTouchpad((__bridge MTDeviceRef)dev)) [devs addObject:dev];
+    if (devs.count != all.count)
+        csLog(@"multitouch: using %lu built-in of %lu devices", (unsigned long)devs.count, (unsigned long)all.count);
     for (id dev in devs) {
         pMTRegisterContactFrameCallback((__bridge MTDeviceRef)dev, touchCallback);
         pMTDeviceStart((__bridge MTDeviceRef)dev, 0);
     }
     if (devs.count != self.devices.count || devs.count == 0)
         csLog(@"multitouch devices: %lu", (unsigned long)devs.count);
-    self.devices = devs;
+    self.devices = [devs copy];
     [self updateTitle];
 }
 

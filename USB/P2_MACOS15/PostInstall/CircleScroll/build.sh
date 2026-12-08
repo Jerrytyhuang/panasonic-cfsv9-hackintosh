@@ -3,7 +3,7 @@
 #   sh build.sh                    build + install for this user
 #   sh build.sh --app-only <dir>   build + sign only, copy CircleScroll.app into <dir> (used by package.sh)
 set -e
-VERSION=1.5
+VERSION=1.5.1
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$HERE/CircleScroll.m"
 

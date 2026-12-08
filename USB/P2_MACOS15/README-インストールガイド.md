@@ -98,11 +98,11 @@ LSPCON を有効にしないと、モニターは認識されても画面が真�
 - 見分け方：イヤホンでは音が出てスピーカーから出ない → スピーカーの node が違うので layout を変える。イヤホンも出ない → 「システム設定 → サウンド → 出力」で内蔵スピーカーが選ばれているか確認。
 
 ### 3-5 サークルスクロール（CircleScroll）
-**いちばん簡単：インストーラを使う。** [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) から `CircleScroll-1.5.pkg` をダウンロードします。Apple の開発者署名がなく、macOS 15 では「右クリック →開く」で Gatekeeper を回避できなくなったため、次の手順で開きます：
+**いちばん簡単：インストーラを使う。** [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) から `CircleScroll-1.5.1.pkg` をダウンロードします。Apple の開発者署名がなく、macOS 15 では「右クリック →開く」で Gatekeeper を回避できなくなったため、次の手順で開きます：
 1. pkg をダブルクリックし、「開けません」という警告が出たら「完了」を押します。
 2. 「システム設定 → プライバシーとセキュリティ」のいちばん下の「セキュリティ」で、pkg の横の「**このまま開く**」を押してパスワードを入力します（ブロックされてから約 1 時間だけ表示されます）。
 3. 確認ダイアログでもう一度「このまま開く」を押し、インストーラの指示に従います。
-（先にターミナルで `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.5.pkg` を実行すれば、ダブルクリックでそのままインストールできます。）
+（先にターミナルで `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.5.1.pkg` を実行すれば、ダブルクリックでそのままインストールできます。）
 
 `/Applications/CircleScroll.app` にインストールされ、ログイン時の自動起動が設定されて、そのまま起動します。続けて下の手順 3 を行ってください。インストーラは `sh PostInstall/CircleScroll/package.sh` で自分で作成することもできます。
 
