@@ -53,7 +53,7 @@ OpenCore 1.0.8 · macOS 15.8.3 · SMBIOS `MacBookPro16,2` · [Releases](https://
 | 喚醒後的鍵盤和藍牙 | ✅ | VoodooPS2 `WakeDelay` 500 ms、CircleScroll 睡前關藍牙。整夜睡眠（約 7 小時，電池只掉 5%）喚醒後，鍵盤、藍牙、Wi-Fi、AirDrop 都正常 |
 | Panasonic 入睡／喚醒提示音 | ✅ | SSDT-ECSLEEP，比照 Windows 寫入 EC，實測會發出提示音 |
 | HiDPI | ⚠️ | macOS 15 拒絕這片面板的所有 HiDPI 模式，改用 1x 縮放 1440×900（`tools/cgsmodes.m`） |
-| HDMI | ✅ | connector 2 / BusID 0x02 + LSPCON（LS 模式），插上即亮 |
+| HDMI | ✅ | connector 2 / BusID 0x02 + LSPCON（LS 模式），插上即亮。請打開上蓋開機：蓋著開機時 BIOS 只點亮 HDMI，之後打開上蓋內建螢幕仍是黑的，要重開機 |
 | USB-C 擴充座（影像、USB、網路） | ✅ | 實測 Dell DA310：1080p 外接螢幕（connector 1）、USB 3 Hub、Realtek RTL8153 有線網路都正常 |
 | 指紋、Thunderbolt 熱插拔、Wi-Fi 隨航／通用控制 | ❌ | 不支援 |
 
@@ -169,7 +169,7 @@ OpenCore で Panasonic Let's note CF-SV9 に macOS 15 Sequoia をインストー
 | 復帰後のキーボードと Bluetooth | ✅ | VoodooPS2 `WakeDelay` 500 ms、CircleScroll がスリープ前に Bluetooth をオフ。一晩のスリープ（約 7 時間、バッテリー消費 5%）から復帰後もキーボード・Bluetooth・Wi-Fi・AirDrop は正常 |
 | Panasonic のスリープ／復帰音 | ✅ | SSDT-ECSLEEP で Windows と同じように EC に書き込み。ビープ音が鳴ることを確認済み |
 | HiDPI | ⚠️ | macOS 15 がこのパネルの HiDPI モードをすべて拒否するため、1x スケーリングの 1440×900 を使用（`tools/cgsmodes.m`） |
-| HDMI | ✅ | connector 2 / BusID 0x02 + LSPCON（LS モード）。挿すとすぐ映ります |
+| HDMI | ✅ | connector 2 / BusID 0x02 + LSPCON（LS モード）。挿すとすぐ映ります。蓋を開けて起動してください：閉じたまま起動すると BIOS が HDMI だけを点灯させ、あとで蓋を開けても内蔵画面は黒いまま（再起動が必要） |
 | USB-C ドック（映像・USB・有線 LAN） | ✅ | Dell DA310 で確認：1080p 外部モニター（connector 1）、USB 3 ハブ、Realtek RTL8153 有線 LAN すべて動作 |
 | 指紋認証、Thunderbolt ホットプラグ、Wi-Fi 経由の Sidecar／ユニバーサルコントロール | ❌ | 非対応 |
 
@@ -285,7 +285,7 @@ macOS 15 Sequoia on the Panasonic Let's note CF-SV9 with OpenCore. The installer
 | Keyboard and Bluetooth after wake | ✅ | VoodooPS2 `WakeDelay` 500 ms, CircleScroll turns Bluetooth off before sleep. After an overnight sleep (about 7 hours, 5% battery used), keyboard, Bluetooth, Wi-Fi and AirDrop all work |
 | Panasonic sleep / wake beep | ✅ | SSDT-ECSLEEP writes the EC the way Windows does; the beep is confirmed |
 | HiDPI | ⚠️ | macOS 15 rejects every HiDPI mode for this panel; a scaled 1x 1440×900 mode is used instead (`tools/cgsmodes.m`) |
-| HDMI | ✅ | Connector 2 / BusID 0x02 + LSPCON (LS mode); picture appears instantly |
+| HDMI | ✅ | Connector 2 / BusID 0x02 + LSPCON (LS mode); picture appears instantly. Boot with the lid open: with the lid closed the BIOS lights only HDMI, and the built-in panel stays black after the lid is opened until a reboot |
 | USB-C dock (video, USB, Ethernet) | ✅ | Tested with a Dell DA310: 1080p external monitor (connector 1), USB 3 hub and Realtek RTL8153 Ethernet all work |
 | Fingerprint, Thunderbolt hot-plug, Sidecar / Universal Control over Wi-Fi | ❌ | Not supported |
 
