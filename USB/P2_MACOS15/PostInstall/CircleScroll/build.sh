@@ -3,8 +3,9 @@
 #   sh build.sh                    build + install for this user
 #   sh build.sh --app-only <dir>   build + sign only, copy CircleScroll.app into <dir> (used by package.sh)
 set -e
-VERSION=1.4
-SRC="$(cd "$(dirname "$0")" && pwd)/CircleScroll.m"
+VERSION=1.5
+HERE="$(cd "$(dirname "$0")" && pwd)"
+SRC="$HERE/CircleScroll.m"
 
 if ! xcode-select -p >/dev/null 2>&1; then
     echo "需要 Command Line Tools，請先執行：xcode-select --install"
@@ -19,6 +20,13 @@ clang -fobjc-arc -O2 -Wall -mmacosx-version-min=12.0 \
     -framework Cocoa -framework ApplicationServices -framework IOKit \
     -o "$APP/Contents/MacOS/CircleScroll" "$SRC"
 
+# app icon: drawn by make_icon.m (colour-striped "P"), no binary image in the repo
+mkdir -p "$APP/Contents/Resources"
+clang -fobjc-arc -O2 -Wall -mmacosx-version-min=12.0 -framework Cocoa -framework CoreText \
+    -o "$TMP/make_icon" "$HERE/make_icon.m"
+"$TMP/make_icon" "$TMP/AppIcon.iconset"
+iconutil -c icns "$TMP/AppIcon.iconset" -o "$APP/Contents/Resources/AppIcon.icns"
+
 cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -27,6 +35,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
 	<key>CFBundleExecutable</key><string>CircleScroll</string>
 	<key>CFBundleIdentifier</key><string>local.circlescroll</string>
 	<key>CFBundleName</key><string>CircleScroll</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>$VERSION</string>
 	<key>CFBundleVersion</key><string>$VERSION</string>

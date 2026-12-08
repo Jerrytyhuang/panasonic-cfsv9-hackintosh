@@ -97,11 +97,11 @@ HDMI 已可使用（實測 1920×1080 螢幕）。這台的 HDMI 口在 **connec
 - 判斷方式：插耳機若有聲音、喇叭沒有 → 喇叭 node 不對，換 layout；耳機也沒聲音 → 檢查「系統設定 → 聲音 → 輸出」是否選到內建喇叭。
 
 ### 3-5 轉圈捲動（CircleScroll）
-**最簡單：用安裝包。** 從 [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) 下載 `CircleScroll-1.4.pkg`。安裝包沒有 Apple 開發者簽章，macOS 15 也已經不能用「右鍵 → 打開」略過 Gatekeeper，所以要這樣開：
+**最簡單：用安裝包。** 從 [Releases](https://github.com/Jerrytyhuang/panasonic-cfsv9-hackintosh/releases) 下載 `CircleScroll-1.5.pkg`。安裝包沒有 Apple 開發者簽章，macOS 15 也已經不能用「右鍵 → 打開」略過 Gatekeeper，所以要這樣開：
 1. 點兩下 pkg，出現「無法打開」的警告時按「完成」。
 2. 「系統設定 → 隱私權與安全性」捲到最下面的「安全性」，按 pkg 旁邊的「**強制打開**」並輸入密碼（被擋下後約一小時內才會出現）。
 3. 確認視窗再按一次「強制打開」，照安裝程式完成。
-（或先在終端機執行 `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.4.pkg`，之後點兩下就能安裝。）
+（或先在終端機執行 `xattr -d com.apple.quarantine ~/Downloads/CircleScroll-1.5.pkg`，之後點兩下就能安裝。）
 
 會安裝到 `/Applications/CircleScroll.app`、設定登入時啟動並直接執行，接著做下面第 3 步。安裝包可用 `sh PostInstall/CircleScroll/package.sh` 自己產生。
 
@@ -113,9 +113,9 @@ HDMI 已可使用（實測 1920×1080 螢幕）。這台的 HDMI 口在 **connec
    ```
    會安裝到 `~/Applications/CircleScroll.app`，並設定登入時自動啟動。
 3. 到「系統設定 → 隱私權與安全性 → 輔助使用」打開 **CircleScroll**（每次重新編譯後要移除舊項目再加一次）。
-4. 選單列出現 `◎`。一根手指從**觸控板外圈**開始沿著圓轉：順時針往下捲、逆時針往上捲（可在選單「反向」）。轉超過約 10° 才會進入捲動，捲動時游標會固定不動；中間區域照常移動游標，雙指捲動也照常可用。
+4. 選單列出現風扇圖示。一根手指從**觸控板外圈**開始沿著圓轉：順時針往下捲、逆時針往上捲（可在選單「反向」）。轉超過約 10° 才會進入捲動，捲動時游標會固定不動；中間區域照常移動游標，雙指捲動也照常可用。
 5. 選單可調靈敏度（低/中/高/極高）、外圈寬度（窄/中/寬）、登入時自動啟動。選單語言跟隨系統語言（繁中／日文／英文）。
-6. 若圖示顯示 `◎?`，代表沒有抓到多點觸控裝置：觸控板必須由 **VoodooRMI（RMII2C）** 驅動。用 `ioreg -rc VoodooI2CDeviceNub` 檢查 TPD0 底下是不是 `RMII2C`；若是 `VoodooI2CHIDDevice`，觸控板只是滑鼠模式，無法轉圈捲動。`◎!` 代表還沒給「輔助使用」權限。
+6. 若圖示旁顯示 `?`，代表沒有抓到多點觸控裝置：觸控板必須由 **VoodooRMI（RMII2C）** 驅動。用 `ioreg -rc VoodooI2CDeviceNub` 檢查 TPD0 底下是不是 `RMII2C`；若是 `VoodooI2CHIDDevice`，觸控板只是滑鼠模式，無法轉圈捲動。`◎!` 代表還沒給「輔助使用」權限。
 
 ### 3-5a 風扇（CircleScroll「風扇」選單）
 風扇由 EC 韌體控制，Macs Fan Control 這類軟體（讀寫 SMC）碰不到。EFI 裡的 **PanaFanControl.kext**（本專案自製，原始碼在 `src/PanaFanControl`）呼叫 BIOS 的 Intel DPTF 表本來就提供給作業系統的方法，不直接寫 EC：

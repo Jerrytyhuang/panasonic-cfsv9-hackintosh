@@ -8,8 +8,8 @@
 // The centre of the pad still moves the pointer, two-finger scrolling keeps working.
 //
 // Needs real multitouch data: VoodooRMI (RMII2C) + VoodooInput must be loaded so the pad shows up
-// as an Apple multitouch device. Menu bar shows "◎?" when no multitouch device is found and
-// "◎!" while Accessibility permission is missing.
+// as an Apple multitouch device. The menu bar fan icon shows "?" when no multitouch device is found and
+// "!" while Accessibility permission is missing.
 //
 // Bluetooth: the CF-SV9's Intel AX201 Bluetooth loses power in S3 and re-enumerates on every wake;
 // on macOS 15 bluetoothd then often crash-loops until reboot. CircleScroll turns Bluetooth off right
@@ -633,10 +633,27 @@ static void pmCallback(void *ref, io_service_t svc, natural_t type, void *arg) {
 }
 
 - (void)updateTitle {
-    NSString *t = @"◎";
-    if (self.devices.count == 0) t = @"◎?";
-    else if (!self.trusted) t = @"◎!";
-    self.item.button.title = t;
+    // menu bar icon: a fan (SF Symbol, macOS 13+; "◎" on older systems). "?" = no touchpad driver,
+    // "!" = Accessibility not allowed, otherwise the fixed fan level when one is set.
+    static NSImage *fanImage;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        if (@available(macOS 11.0, *)) {
+            fanImage = [NSImage imageWithSystemSymbolName:@"fan" accessibilityDescription:@"CircleScroll"];
+            fanImage.template = YES;
+        }
+    });
+    NSString *status = @"";
+    if (self.devices.count == 0) status = @"?";
+    else if (!self.trusted) status = @"!";
+    else if (fanGet(kFanLevel) > 0) status = [NSString stringWithFormat:@"%ld%%", fanGet(kFanLevel)];
+    if (fanImage) {
+        self.item.button.image = fanImage;
+        self.item.button.imagePosition = status.length ? NSImageLeft : NSImageOnly;
+        self.item.button.title = status;
+    } else {
+        self.item.button.title = [@"◎" stringByAppendingString:status];
+    }
     self.item.button.appearsDisabled = !atomic_load(&gEnabled);
 }
 
